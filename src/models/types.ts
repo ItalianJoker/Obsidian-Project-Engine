@@ -1165,6 +1165,12 @@ export interface ProjectsEngineSettings {
 	 */
 	reminderMinutesBefore: number;
 	/**
+	 * Local hour (`0..23`) when the logical day rolls forward for Today.
+	 * Default `0` (midnight). Missing values migrate safely to `0`.
+	 * Does not rewrite task notes.
+	 */
+	logicalDayStartHour: number;
+	/**
 	 * Dedupe keys (`taskId::scheduled`) for reminders already shown.
 	 * Pruned against live scheduled values; capped for size.
 	 */
@@ -1264,6 +1270,7 @@ export const DEFAULT_SETTINGS: ProjectsEngineSettings = {
 	/** Default on so Auto-schedule matches prior ASAP behaviour. */
 	pullForwardOnEarlyFinish: true,
 	reminderMinutesBefore: 15,
+	logicalDayStartHour: 0,
 	reminderFiredKeys: [],
 	saveTaskOnClose: true,
 	showReleaseNotes: true,

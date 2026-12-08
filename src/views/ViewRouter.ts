@@ -12,7 +12,10 @@
 import { type TFile, type WorkspaceLeaf } from "obsidian";
 import type ProjectsEnginePlugin from "../main";
 import { DASHBOARD_VIEW_TYPE } from "./DashboardView";
-import { GLOBAL_DASHBOARD_VIEW_TYPE } from "./GlobalDashboardView";
+import {
+	GLOBAL_DASHBOARD_VIEW_TYPE,
+	activateGlobalDashboardView,
+} from "./GlobalDashboardView";
 import { PROJECT_EDIT_VIEW_TYPE } from "./ProjectEditView";
 import { OVERVIEW_VIEW_TYPE } from "./ProjectOverviewView";
 import { RELEASE_NOTES_VIEW_TYPE } from "./ReleaseNotesView";
@@ -63,6 +66,11 @@ export class ViewRouter {
 			return;
 		}
 		await this.open(GLOBAL_DASHBOARD_VIEW_TYPE, {});
+	}
+
+	/** Logical Today list (Global Dashboard Today scope). */
+	public async openToday(): Promise<void> {
+		await activateGlobalDashboardView(this.plugin, { listScope: "today" });
 	}
 
 	/**

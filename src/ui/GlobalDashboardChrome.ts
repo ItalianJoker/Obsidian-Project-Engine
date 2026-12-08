@@ -5,8 +5,9 @@
  * @usedBy GlobalDashboardView
  *
  * Structure matches project Task chrome: identity row + view switchers + add task,
- * then Search / All / Filter (same `.pe-chrome` padding as Workspace). Modes:
- * Table | Board | Eisenhower (no Gantt / home).
+ * then Search / Today / All / Filter (same `.pe-chrome` padding as Workspace). Modes:
+ * Table | Board | Eisenhower (no Gantt / home). Today scope is additive — All keeps
+ * prior cross-project behaviour.
  */
 
 import { setIcon } from "obsidian";
@@ -17,15 +18,20 @@ import { ViewSwitcher } from "./ViewSwitcher";
 /** Task surfaces hosted on the Global Dashboard. */
 export type GlobalDashboardMode = "table" | "kanban" | "eisenhower";
 
+/** Cross-project list scope: All (legacy) vs logical Today. */
+export type GlobalDashboardListScope = "all" | "today";
+
 /**
  * Props for {@link renderGlobalDashboardChrome}.
  */
 export interface GlobalDashboardChromeProps {
 	container: HTMLElement;
 	mode: GlobalDashboardMode;
+	listScope: GlobalDashboardListScope;
 	searchText: string;
 	filterAll: boolean;
 	onModeChange: (mode: GlobalDashboardMode) => void;
+	onListScopeChange: (scope: GlobalDashboardListScope) => void;
 	onSearchChange: (text: string) => void;
 	onAddTask: () => void;
 	onAllClick?: () => void;
@@ -35,6 +41,8 @@ export interface GlobalDashboardChromeProps {
 	showHideCompleted?: boolean;
 	hideCompleted?: boolean;
 	onHideCompletedToggle?: () => void;
+	/** Optional subtitle for Today (e.g. overdue count). */
+	scopeBadgeText?: string;
 }
 
 const SWITCHER_OPTIONS: Array<{
@@ -54,9 +62,11 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 	const {
 		container,
 		mode,
+		listScope,
 		searchText,
 		filterAll,
 		onModeChange,
+		onListScopeChange,
 		onSearchChange,
 		onAddTask,
 		onAllClick,
@@ -65,6 +75,7 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 		showHideCompleted = false,
 		hideCompleted = false,
 		onHideCompletedToggle,
+		scopeBadgeText,
 	} = props;
 
 	const caret = captureSearchCaret(container);
@@ -75,13 +86,20 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 	const top = container.createDiv({ cls: "pe-chrome-top" });
 	const identity = top.createDiv({ cls: "pe-chrome-identity" });
 	const glyph = identity.createDiv({ cls: "pe-chrome-glyph pe-touch-target" });
+	const isToday = listScope === "today";
 	try {
-		setIcon(glyph, "layout-list");
+		setIcon(glyph, isToday ? "sun" : "layout-list");
 	} catch {
-		glyph.setText("◇");
+		glyph.setText(isToday ? "☀" : "◇");
 	}
-	identity.createEl("h1", { text: "Global Dashboard", cls: "pe-chrome-title" });
-	identity.createSpan({ text: "All projects", cls: "pe-chrome-badge" });
+	identity.createEl("h1", {
+		text: isToday ? "Today" : "Global Dashboard",
+		cls: "pe-chrome-title",
+	});
+	identity.createSpan({
+		text: scopeBadgeText ?? (isToday ? "Logical today" : "All projects"),
+		cls: "pe-chrome-badge",
+	});
 
 	const actions = top.createDiv({ cls: "pe-chrome-actions" });
 	new ViewSwitcher<GlobalDashboardMode>(actions, {
@@ -120,18 +138,43 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 	restoreSearchCaret(search, caret);
 
 	const chips = searchRow.createDiv({ cls: "pe-chrome-filter-chips" });
+	const todayBtn = chips.createEl("button", {
+		text: "Today",
+		cls: `pe-filter-chip pe-touch-target${isToday ? " is-active" : ""}`,
+		attr: { type: "button", "aria-pressed": String(isToday) },
+	});
+	todayBtn.addEventListener("click", () => onListScopeChange("today"));
+
 	const allBtn = chips.createEl("button", {
 		text: "All",
-		cls: `pe-filter-chip pe-touch-target${filterAll ? " is-active" : ""}`,
-		attr: { type: "button", "aria-pressed": String(filterAll) },
+		cls: `pe-filter-chip pe-touch-target${
+			!isToday && filterAll ? " is-active" : ""
+		}`,
+		attr: {
+			type: "button",
+			"aria-pressed": String(!isToday && filterAll),
+		},
 	});
-	allBtn.addEventListener("click", () => onAllClick?.());
+	allBtn.addEventListener("click", () => {
+		onListScopeChange("all");
+		onAllClick?.();
+	});
 	const filterBtn = chips.createEl("button", {
 		text: "Filter",
-		cls: `pe-filter-chip pe-touch-target${filterAll ? "" : " is-active"}`,
-		attr: { type: "button", "aria-pressed": String(!filterAll) },
+		cls: `pe-filter-chip pe-touch-target${
+			!isToday && !filterAll ? " is-active" : ""
+		}`,
+		attr: {
+			type: "button",
+			"aria-pressed": String(!isToday && !filterAll),
+		},
 	});
-	filterBtn.addEventListener("click", () => onFilterClick?.());
+	filterBtn.addEventListener("click", () => {
+		if (isToday) {
+			onListScopeChange("all");
+		}
+		onFilterClick?.();
+	});
 
 	if (showHideCompleted) {
 		mountHideCompletedChip(chips, {

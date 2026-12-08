@@ -38,6 +38,7 @@ import {
 	type TaskReorderDirection,
 } from "../../services/taskOrder";
 import { isExpiredDateTime } from "../../services/dateFormat";
+import { moveTaskRelativeDay } from "../../services/taskToday";
 import { formatHours } from "../../services/timeLogs";
 import { ConfirmModal } from "../../ui/ConfirmModal";
 import { EmptyState } from "../../ui/EmptyState";
@@ -86,6 +87,11 @@ export interface TableSubViewProps {
 	container: HTMLElement;
 	/** Show a clickable project-name badge on each task row. */
 	showProjectBadge?: boolean;
+	/**
+	 * Show Move to Today / Tomorrow actions (writes `scheduled` only).
+	 * Additive UX — safe on Global Dashboard and project tables.
+	 */
+	showScheduleActions?: boolean;
 	/** Override “+ New task” (Global Dashboard opens a project picker). */
 	onNewTask?: () => void;
 	/**
@@ -566,6 +572,34 @@ export class TableSubView implements SubView {
 			cls: "pe-task-row-actions",
 			attr: { "data-label": "Actions" },
 		});
+		if (this.props.showScheduleActions) {
+			const todayBtn = actionsTd.createEl("button", {
+				cls: "pe-task-row-schedule pe-link-button pe-touch-target",
+				attr: {
+					type: "button",
+					title: "Move to Today",
+					"aria-label": `Move ${task.title || task.id} to Today`,
+				},
+			});
+			setIcon(todayBtn, "sun");
+			todayBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				void this.moveTaskSchedule(task, "today");
+			});
+			const tomorrowBtn = actionsTd.createEl("button", {
+				cls: "pe-task-row-schedule pe-link-button pe-touch-target",
+				attr: {
+					type: "button",
+					title: "Move to Tomorrow",
+					"aria-label": `Move ${task.title || task.id} to Tomorrow`,
+				},
+			});
+			setIcon(tomorrowBtn, "sunrise");
+			tomorrowBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				void this.moveTaskSchedule(task, "tomorrow");
+			});
+		}
 		const delBtn = actionsTd.createEl("button", {
 			cls: "pe-task-row-delete pe-link-button pe-touch-target",
 			attr: {
@@ -579,6 +613,39 @@ export class TableSubView implements SubView {
 			event.stopPropagation();
 			this.confirmDeleteTask(task);
 		});
+	}
+
+	/**
+	 * Move to Today / Tomorrow — writes `scheduled` only via vault.process.
+	 */
+	private async moveTaskSchedule(
+		task: Task,
+		which: "today" | "tomorrow",
+	): Promise<void> {
+		const { app, plugin } = this.props;
+		const file = app.vault.getAbstractFileByPath(task.filePath);
+		if (!(file instanceof TFile)) {
+			new Notice("Task note not found");
+			return;
+		}
+		try {
+			const day = await moveTaskRelativeDay(
+				app.vault,
+				file,
+				which,
+				new Date(),
+				plugin.settings.logicalDayStartHour,
+			);
+			new Notice(
+				which === "today"
+					? `Scheduled for today (${day})`
+					: `Scheduled for tomorrow (${day})`,
+			);
+			plugin.refreshOpenViews();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Could not move schedule: ${message}`);
+		}
 	}
 
 	/**

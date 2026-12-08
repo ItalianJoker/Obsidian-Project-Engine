@@ -383,6 +383,34 @@ export class ProjectsEngineSettingTab extends PluginSettingTab {
 					});
 				dropdown.selectEl.addClass("pe-touch-target");
 			});
+
+		new Setting(containerEl)
+			.setName("Logical day start hour")
+			.setDesc(
+				"Hour (0–23) when Today rolls to the next calendar day. Default 0 (midnight). Example: 4 keeps 03:30 on the previous day. Does not rewrite existing notes.",
+			)
+			.addText((text) => {
+				text.inputEl.type = "number";
+				text.inputEl.min = "0";
+				text.inputEl.max = "23";
+				text.inputEl.step = "1";
+				text.inputEl.addClass("pe-touch-target");
+				text
+					.setPlaceholder("0")
+					.setValue(String(this.plugin.settings.logicalDayStartHour ?? 0))
+					.onChange(async (value) => {
+						const parsed = Number.parseInt(value, 10);
+						if (!Number.isFinite(parsed)) {
+							return;
+						}
+						this.plugin.settings.logicalDayStartHour = Math.min(
+							23,
+							Math.max(0, Math.floor(parsed)),
+						);
+						await this.plugin.saveSettings();
+						this.plugin.refreshOpenViews();
+					});
+			});
 	}
 
 	/** Table — subtree lines + borders (dotpm Table). */
