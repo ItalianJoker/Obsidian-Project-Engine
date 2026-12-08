@@ -2,31 +2,64 @@ import { describe, expect, it } from "vitest";
 import {
 	dayCapacityPercent,
 	DEFAULT_PLANNER_DAY_COUNT,
+	DEFAULT_PLANNER_DENSITY_MODE,
 	filterPlannerDayTasks,
 	filterUnplannedTasks,
 	formatCapacityLabel,
 	isUnplannedTask,
 	normalisePlannerDayCount,
+	normalisePlannerDensityMode,
 	plannerDayRange,
+	plannerPlanForDayRange,
+	plannerVisibleDayCount,
+	PLANNER_DAILY_DAY_COUNT,
+	PLANNER_WEEKLY_DAY_COUNT,
 	sumEstimateHours,
 } from "../src/services/taskPlanner";
 
 describe("normalisePlannerDayCount", () => {
-	it("clamps to 3..14 and defaults", () => {
+	it("clamps Monthly horizon to 14..31 and defaults", () => {
 		expect(normalisePlannerDayCount(undefined)).toBe(DEFAULT_PLANNER_DAY_COUNT);
-		expect(normalisePlannerDayCount(2)).toBe(3);
-		expect(normalisePlannerDayCount(20)).toBe(14);
-		expect(normalisePlannerDayCount(5.9)).toBe(5);
+		expect(normalisePlannerDayCount(7)).toBe(14);
+		expect(normalisePlannerDayCount(40)).toBe(31);
+		expect(normalisePlannerDayCount(20.9)).toBe(20);
+	});
+});
+
+describe("normalisePlannerDensityMode", () => {
+	it("accepts daily/weekly/monthly and defaults unknown", () => {
+		expect(normalisePlannerDensityMode("daily")).toBe("daily");
+		expect(normalisePlannerDensityMode("weekly")).toBe("weekly");
+		expect(normalisePlannerDensityMode("monthly")).toBe("monthly");
+		expect(normalisePlannerDensityMode("Montyly")).toBe(DEFAULT_PLANNER_DENSITY_MODE);
+		expect(normalisePlannerDensityMode(undefined)).toBe("weekly");
+	});
+});
+
+describe("plannerVisibleDayCount", () => {
+	it("maps density modes to column counts", () => {
+		expect(plannerVisibleDayCount("daily", 28)).toBe(PLANNER_DAILY_DAY_COUNT);
+		expect(plannerVisibleDayCount("weekly", 28)).toBe(PLANNER_WEEKLY_DAY_COUNT);
+		expect(plannerVisibleDayCount("monthly", 28)).toBe(28);
+		expect(plannerVisibleDayCount("monthly", 7)).toBe(14);
 	});
 });
 
 describe("plannerDayRange", () => {
-	it("returns inclusive rolling days from start", () => {
+	it("returns inclusive rolling days from start (allows Daily = 1)", () => {
+		expect(plannerDayRange("2026-12-08", 1)).toEqual(["2026-12-08"]);
 		expect(plannerDayRange("2026-12-08", 3)).toEqual([
 			"2026-12-08",
 			"2026-12-09",
 			"2026-12-10",
 		]);
+	});
+});
+
+describe("plannerPlanForDayRange", () => {
+	it("offers at least a week for Plan-for even in Daily", () => {
+		expect(plannerPlanForDayRange("2026-12-08", 1)).toHaveLength(7);
+		expect(plannerPlanForDayRange("2026-12-08", 14)).toHaveLength(14);
 	});
 });
 

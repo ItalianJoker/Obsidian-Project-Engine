@@ -1,11 +1,13 @@
 /**
  * @file PlannerView.ts
- * @purpose Rolling N-day Planner — day columns with drag-to-plan via moveTaskToDay.
+ * @purpose Planner — Daily / Weekly / Monthly day columns with drag-to-plan via moveTaskToDay.
  * @dependencies taskToday, taskPlanner, plannerDnD, loadAllTasks
  * @usedBy main.ts, ViewRouter, DashboardView
  *
  * Personal day assignment (SP Planner). Does not overload Gantt. No recurrence
  * projections in v1. Writes `scheduled` only through existing helpers.
+ * Density: Daily = one centered day; Weekly/Monthly = readable min-width columns
+ * with horizontal scroll (calendar-standard). Unplanned stays sticky/first.
  */
 
 import { ItemView, Notice, TFile, WorkspaceLeaf, setIcon } from "obsidian";
@@ -18,9 +20,12 @@ import {
 	filterPlannerDayTasks,
 	filterUnplannedTasks,
 	formatCapacityLabel,
-	normalisePlannerDayCount,
+	normalisePlannerDensityMode,
 	plannerDayRange,
+	plannerPlanForDayRange,
+	plannerVisibleDayCount,
 	sumEstimateHours,
+	type PlannerDensityMode,
 } from "../services/taskPlanner";
 import { isTaskPlanOverdue, logicalDayIso, moveTaskToDay } from "../services/taskToday";
 import { EmptyState } from "../ui/EmptyState";
@@ -37,8 +42,14 @@ import { mountTaskTitleControls } from "./taskTitleControls";
 /** Registered ItemView type id. */
 export const PLANNER_VIEW_TYPE = "projects-engine-planner";
 
+const DENSITY_OPTIONS: ReadonlyArray<{ id: PlannerDensityMode; label: string }> = [
+	{ id: "daily", label: "Daily" },
+	{ id: "weekly", label: "Weekly" },
+	{ id: "monthly", label: "Monthly" },
+];
+
 /**
- * Cross-project Planner leaf: Unplanned rail + rolling day columns.
+ * Cross-project Planner leaf: Unplanned rail + day columns (density modes).
  */
 export class PlannerView extends ItemView {
 	private tasks: Task[] = [];
@@ -128,8 +139,24 @@ export class PlannerView extends ItemView {
 		return logicalDayIso(new Date(), this.plugin.settings.logicalDayStartHour);
 	}
 
+	private densityMode(): PlannerDensityMode {
+		return normalisePlannerDensityMode(this.plugin.settings.plannerDensityMode);
+	}
+
 	private dayCount(): number {
-		return normalisePlannerDayCount(this.plugin.settings.plannerDayCount);
+		return plannerVisibleDayCount(this.densityMode(), this.plugin.settings.plannerDayCount);
+	}
+
+	private async setDensityMode(mode: PlannerDensityMode): Promise<void> {
+		const next = normalisePlannerDensityMode(mode);
+		if (next === this.densityMode()) {
+			return;
+		}
+		this.plugin.settings.plannerDensityMode = next;
+		await this.plugin.saveSettings();
+		this.renderChrome();
+		this.renderBoard();
+		this.plugin.refreshOpenViews();
 	}
 
 	private renderChrome(): void {
@@ -144,9 +171,11 @@ export class PlannerView extends ItemView {
 			glyph.setText("▦");
 		}
 		identity.createEl("h1", { text: "Planner", cls: "pe-chrome-title" });
+		const mode = this.densityMode();
 		const days = this.dayCount();
+		const modeLabel = DENSITY_OPTIONS.find((opt) => opt.id === mode)?.label ?? "Weekly";
 		identity.createSpan({
-			text: `${days} days · plan via scheduled`,
+			text: `${modeLabel} · ${days} day${days === 1 ? "" : "s"} · plan via scheduled`,
 			cls: "pe-chrome-badge",
 		});
 
@@ -176,6 +205,26 @@ export class PlannerView extends ItemView {
 			void this.plugin.router.openDashboard();
 		});
 
+		const densityRow = chrome.createDiv({ cls: "pe-chrome-search-row pe-planner-density-row" });
+		const densityGroup = densityRow.createDiv({
+			cls: "pe-segmented pe-planner-density",
+			attr: { role: "radiogroup", "aria-label": "Planner density" },
+		});
+		for (const opt of DENSITY_OPTIONS) {
+			const active = opt.id === mode;
+			const button = densityGroup.createEl("button", {
+				text: opt.label,
+				cls: `pe-segment pe-touch-target${active ? " is-active" : ""}`,
+				attr: {
+					type: "button",
+					"aria-pressed": String(active),
+				},
+			});
+			button.addEventListener("click", () => {
+				void this.setDensityMode(opt.id);
+			});
+		}
+
 		const chips = chrome.createDiv({ cls: "pe-chrome-search-row" });
 		chips.createDiv({ cls: "pe-chrome-filter-chips" });
 		const chipRow = chips.querySelector(".pe-chrome-filter-chips") as HTMLElement;
@@ -204,7 +253,10 @@ export class PlannerView extends ItemView {
 		}
 
 		const today = this.logicalToday();
-		const days = plannerDayRange(today, this.dayCount());
+		const mode = this.densityMode();
+		const visibleCount = this.dayCount();
+		const days = plannerDayRange(today, visibleCount);
+		const planForDays = plannerPlanForDayRange(today, visibleCount);
 		const statuses = this.plugin.settings.taskStatuses;
 		const showCapacity = this.plugin.settings.plannerShowCapacity !== false;
 		const workHours = this.plugin.settings.hoursPerManday;
@@ -222,7 +274,9 @@ export class PlannerView extends ItemView {
 			void this.assignTaskDay(task, toDay as IsoDate);
 		};
 
-		const board = this.bodyEl.createDiv({ cls: "pe-planner-board" });
+		const board = this.bodyEl.createDiv({
+			cls: `pe-planner-board pe-planner-board--${mode}`,
+		});
 
 		this.renderColumn(board, {
 			dayKey: PLANNER_UNPLANNED_DAY,
@@ -233,7 +287,7 @@ export class PlannerView extends ItemView {
 			showCapacity: false,
 			workHours,
 			enableHtml5,
-			days,
+			days: planForDays,
 			dateFormat,
 			onDrop,
 			acceptDrops: false,
@@ -257,7 +311,7 @@ export class PlannerView extends ItemView {
 				showCapacity,
 				workHours,
 				enableHtml5,
-				days,
+				days: planForDays,
 				dateFormat,
 				onDrop,
 				acceptDrops: true,

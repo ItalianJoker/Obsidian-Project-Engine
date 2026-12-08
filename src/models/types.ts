@@ -1200,8 +1200,14 @@ export interface ProjectsEngineSettings {
 	 */
 	logicalDayStartHour: number;
 	/**
-	 * Rolling Planner window length (today + following days). Default `7`.
-	 * Clamped to 3..14 on load. Does not rewrite task notes.
+	 * Planner density: Daily (1 day) | Weekly (7) | Monthly (horizon).
+	 * Default `weekly`. Missing → weekly. Does not rewrite task notes.
+	 */
+	plannerDensityMode: "daily" | "weekly" | "monthly";
+	/**
+	 * Monthly Planner horizon (today + following days). Default `28`.
+	 * Clamped to 14..31 on load. Used when {@link plannerDensityMode} is Monthly.
+	 * Does not rewrite task notes.
 	 */
 	plannerDayCount: number;
 	/**
@@ -1322,7 +1328,8 @@ export const DEFAULT_SETTINGS: ProjectsEngineSettings = {
 	pullForwardOnEarlyFinish: true,
 	reminderMinutesBefore: 15,
 	logicalDayStartHour: 0,
-	plannerDayCount: 7,
+	plannerDensityMode: "weekly",
+	plannerDayCount: 28,
 	plannerShowCapacity: true,
 	trackingTaskId: "",
 	trackingStartedAt: "",

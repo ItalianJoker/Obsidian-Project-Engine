@@ -7,6 +7,17 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.17
+
+### Added
+
+- **Planner density** — Daily | Weekly | Monthly segmented control; Weekly/Monthly readable min-width columns + horizontal scroll; Daily centered Today; Settings + safe migration.
+- **Monthly horizon** — Settings 14–31 days (default 28) when density is Monthly.
+
+### Fixed
+
+- **Projects Search inset** — aligns with Projects title left edge (\`padding-left: 12px\`).
+
 ## 1.4.16
 
 ### Fixed

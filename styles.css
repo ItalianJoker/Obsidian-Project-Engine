@@ -1826,6 +1826,9 @@ button.pe-dashboard-project-name:active,
 	gap: 8px;
 	width: 100%;
 	min-width: 0;
+	/* Match Projects title text inset (.pe-dashboard-title padding-left: 12px). */
+	padding-left: 12px;
+	box-sizing: border-box;
 }
 
 .pe-dashboard-toolbar-controls .pe-toolbar-filters {
@@ -4489,8 +4492,18 @@ button.pe-dashboard-project-name:active,
 	min-width: 0;
 }
 
+.pe-planner-density-row {
+	margin-bottom: 4px;
+}
+
+.pe-planner-density {
+	flex-wrap: wrap;
+	max-width: 420px;
+}
+
 .pe-planner-body {
-	overflow-x: hidden;
+	/* Horizontal scroll for Weekly/Monthly readable columns (calendar-standard). */
+	overflow-x: auto;
 	overflow-y: auto;
 	min-width: 0;
 	padding: 0 12px 12px;
@@ -4498,21 +4511,22 @@ button.pe-dashboard-project-name:active,
 }
 
 .pe-planner-board {
-	display: grid;
-	/* Wrap day columns onto multiple rows instead of one clipping row. */
-	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	display: flex;
+	flex-wrap: nowrap;
 	gap: 12px;
 	align-items: stretch;
 	min-height: 240px;
-	width: 100%;
-	min-width: 0;
+	width: max-content;
+	min-width: 100%;
 	padding-bottom: 8px;
 	box-sizing: border-box;
 }
 
 .pe-planner-column {
-	min-width: 0;
-	max-width: 100%;
+	flex: 0 0 200px;
+	width: 200px;
+	min-width: 200px;
+	max-width: 220px;
 	background: var(--background-secondary);
 	border-radius: 8px;
 	padding: 8px;
@@ -4530,6 +4544,35 @@ button.pe-dashboard-project-name:active,
 
 .pe-planner-column--unplanned {
 	background: var(--background-primary-alt, var(--background-secondary));
+	position: sticky;
+	left: 0;
+	z-index: 2;
+	box-shadow: 4px 0 8px -6px var(--background-modifier-box-shadow);
+}
+
+/* Daily: one readable Today column, centered; Unplanned beside or wraps below. */
+.pe-planner-board--daily {
+	width: 100%;
+	min-width: 0;
+	justify-content: center;
+	flex-wrap: wrap;
+}
+
+.pe-planner-board--daily .pe-planner-column {
+	flex: 1 1 280px;
+	width: auto;
+	min-width: min(100%, 280px);
+	max-width: 420px;
+}
+
+.pe-planner-board--daily .pe-planner-column--unplanned {
+	position: static;
+	box-shadow: none;
+	order: 2;
+}
+
+.pe-planner-board--daily .pe-planner-column--today {
+	order: 1;
 }
 
 .pe-planner-column.is-drop-target {
@@ -4721,19 +4764,25 @@ button.pe-dashboard-project-name:active,
 }
 
 @media (max-width: 719px) {
-	.pe-planner-board {
-		/* ~2 columns on typical phone widths; wraps further as needed. */
-		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-		gap: 10px;
+	.pe-planner-column {
+		flex-basis: 180px;
+		width: 180px;
+		min-width: 180px;
+		max-width: 200px;
+	}
+
+	.pe-planner-board--daily .pe-planner-column {
+		flex: 1 1 100%;
+		min-width: 0;
+		max-width: 100%;
+		width: 100%;
 	}
 
 	.pe-planner-body {
 		padding: 0 8px 12px;
 	}
-}
 
-@media (max-width: 379px) {
-	.pe-planner-board {
-		grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+	.pe-planner-density {
+		max-width: 100%;
 	}
 }

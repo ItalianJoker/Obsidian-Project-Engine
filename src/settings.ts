@@ -32,9 +32,12 @@ import {
 } from "./services/metadataSync";
 import {
 	DEFAULT_PLANNER_DAY_COUNT,
+	DEFAULT_PLANNER_DENSITY_MODE,
 	MAX_PLANNER_DAY_COUNT,
 	MIN_PLANNER_DAY_COUNT,
 	normalisePlannerDayCount,
+	normalisePlannerDensityMode,
+	type PlannerDensityMode,
 } from "./services/taskPlanner";
 import { ensureTaskListTemplatesFolder } from "./services/taskListTemplates";
 import { openTaskListTemplateModal } from "./views/TaskListTemplateModal";
@@ -419,9 +422,33 @@ export class ProjectsEngineSettingTab extends PluginSettingTab {
 			});
 
 		new Setting(containerEl)
-			.setName("Planner day count")
+			.setName("Planner density")
 			.setDesc(
-				`Rolling Planner columns from Today (inclusive). Default ${DEFAULT_PLANNER_DAY_COUNT}; range ${MIN_PLANNER_DAY_COUNT}–${MAX_PLANNER_DAY_COUNT}. Does not rewrite notes.`,
+				"Daily = one day column; Weekly = 7 days; Monthly = horizon below. Columns keep a readable min-width with horizontal scroll (Weekly/Monthly). Default Weekly.",
+			)
+			.addDropdown((dropdown) => {
+				dropdown
+					.addOption("daily", "Daily")
+					.addOption("weekly", "Weekly")
+					.addOption("monthly", "Monthly")
+					.setValue(
+						normalisePlannerDensityMode(
+							this.plugin.settings.plannerDensityMode ?? DEFAULT_PLANNER_DENSITY_MODE,
+						),
+					)
+					.onChange(async (value) => {
+						this.plugin.settings.plannerDensityMode = normalisePlannerDensityMode(
+							value as PlannerDensityMode,
+						);
+						await this.plugin.saveSettings();
+						this.plugin.refreshOpenViews();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Monthly Planner horizon")
+			.setDesc(
+				`Days from Today when density is Monthly. Default ${DEFAULT_PLANNER_DAY_COUNT}; range ${MIN_PLANNER_DAY_COUNT}–${MAX_PLANNER_DAY_COUNT}. Does not rewrite notes.`,
 			)
 			.addText((text) => {
 				text.inputEl.type = "number";
