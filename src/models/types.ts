@@ -1171,6 +1171,18 @@ export interface ProjectsEngineSettings {
 	 */
 	logicalDayStartHour: number;
 	/**
+	 * Live timer: task id currently being tracked (`""` = idle).
+	 * Runtime-only in spirit; persisted so reload/mobile can resume or discard.
+	 * Does not invent a parallel spent-minutes store — Stop writes `time_logs`.
+	 */
+	trackingTaskId: string;
+	/** ISO datetime when the live timer started (`""` = idle). */
+	trackingStartedAt: string;
+	/** Vault path of the tracked task note (`""` = idle). */
+	trackingFilePath: string;
+	/** Cached title for tracking chrome (`""` when idle). */
+	trackingTaskTitle: string;
+	/**
 	 * Dedupe keys (`taskId::scheduled`) for reminders already shown.
 	 * Pruned against live scheduled values; capped for size.
 	 */
@@ -1271,6 +1283,10 @@ export const DEFAULT_SETTINGS: ProjectsEngineSettings = {
 	pullForwardOnEarlyFinish: true,
 	reminderMinutesBefore: 15,
 	logicalDayStartHour: 0,
+	trackingTaskId: "",
+	trackingStartedAt: "",
+	trackingFilePath: "",
+	trackingTaskTitle: "",
 	reminderFiredKeys: [],
 	saveTaskOnClose: true,
 	showReleaseNotes: true,

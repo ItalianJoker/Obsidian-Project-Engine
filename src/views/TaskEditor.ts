@@ -280,6 +280,7 @@ export class TaskEditor {
 		this.addNotes();
 		this.addFlags();
 		this.addDependencies();
+		this.addLiveTracking();
 		this.addTimeLogs();
 
 		this.mandayEl = contentEl.createDiv({ cls: "pe-manday-summary" });
@@ -580,6 +581,78 @@ export class TaskEditor {
 		});
 		addBtn.addEventListener("click", add);
 		render();
+	}
+
+	/**
+	 * Live Start/Stop + quick +15m/+30m — writes `time_logs` via plugin helpers.
+	 * Manual editor below remains the source of truth for edits.
+	 */
+	private addLiveTracking(): void {
+		const wrap = this.rootEl!.createDiv({ cls: "pe-field pe-live-tracking" });
+		wrap.createEl("label", { text: "Live tracking", cls: "pe-label" });
+		const row = wrap.createDiv({ cls: "pe-live-tracking-row" });
+		const tracking = this.plugin.isTrackingTask(this.draft.id);
+		const toggle = row.createEl("button", {
+			text: tracking ? "Stop tracking" : "Start tracking",
+			cls: `${tracking ? "pe-primary" : "pe-secondary"} pe-touch-target`,
+			attr: { type: "button" },
+		});
+		toggle.addEventListener("click", () => {
+			if (this.plugin.isTrackingTask(this.draft.id)) {
+				void this.plugin.stopTracking().then(() => this.rerenderTrackingRow(row));
+			} else {
+				void this.plugin
+					.startTracking({
+						id: this.draft.id,
+						title: this.draft.title,
+						filePath: this.draft.filePath,
+					})
+					.then(() => this.rerenderTrackingRow(row));
+			}
+		});
+		const q15 = row.createEl("button", {
+			text: "+15m",
+			cls: "pe-secondary pe-touch-target",
+			attr: { type: "button" },
+		});
+		q15.addEventListener("click", () => {
+			void this.plugin.quickLogTaskMinutes(
+				{
+					filePath: this.draft.filePath,
+					title: this.draft.title,
+					id: this.draft.id,
+				},
+				15,
+			);
+		});
+		const q30 = row.createEl("button", {
+			text: "+30m",
+			cls: "pe-secondary pe-touch-target",
+			attr: { type: "button" },
+		});
+		q30.addEventListener("click", () => {
+			void this.plugin.quickLogTaskMinutes(
+				{
+					filePath: this.draft.filePath,
+					title: this.draft.title,
+					id: this.draft.id,
+				},
+				30,
+			);
+		});
+		wrap.createEl("p", {
+			cls: "pe-hint",
+			text: "Stop appends one time-log row. One timer at a time; survives plugin reload until Stop or Discard.",
+		});
+	}
+
+	private rerenderTrackingRow(row: HTMLElement): void {
+		const tracking = this.plugin.isTrackingTask(this.draft.id);
+		const toggle = row.querySelector("button");
+		if (toggle instanceof HTMLButtonElement) {
+			toggle.setText(tracking ? "Stop tracking" : "Start tracking");
+			toggle.className = `${tracking ? "pe-primary" : "pe-secondary"} pe-touch-target`;
+		}
 	}
 
 	private addTimeLogs(): void {

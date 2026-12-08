@@ -23,6 +23,11 @@ import { formatProjectHeaderTitle } from "../services/projectHeaderTitle";
 import { EmptyState } from "../ui/EmptyState";
 import { renderProjectChrome } from "../ui/ProjectChrome";
 import { mountQuickAddBar } from "../ui/QuickAddBar";
+import {
+	clearTrackingBanner,
+	mountTrackingBanner,
+} from "../ui/TrackingBanner";
+import { isTrackingActive } from "../services/taskTracking";
 import { findProjectRow, loadProjectRows, type ProjectRow } from "./projectRows";
 import type { SubView } from "./SubView";
 import { EisenhowerSubView } from "./subviews/EisenhowerSubView";
@@ -92,6 +97,7 @@ export class ProjectWorkspaceView extends ItemView {
 	/** Survives TableSubView remounts across vault refresh. */
 	private readonly tableCollapsedIds = new Set<TaskId>();
 	private chromeEl!: HTMLElement;
+	private trackingEl!: HTMLElement;
 	private quickAddEl!: HTMLElement;
 	private filterEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
@@ -150,6 +156,7 @@ export class ProjectWorkspaceView extends ItemView {
 			await this.loadProject();
 		} else if (this.project) {
 			this.renderChrome();
+			this.renderTrackingBanner();
 			this.renderQuickAdd();
 			this.renderCurrentView();
 		}
@@ -169,6 +176,9 @@ export class ProjectWorkspaceView extends ItemView {
 			window.clearTimeout(this.reloadTimer);
 			this.reloadTimer = null;
 		}
+		if (this.trackingEl) {
+			clearTrackingBanner(this.trackingEl);
+		}
 		this.subview?.destroy?.();
 		this.subview = null;
 		this.contentEl.empty();
@@ -185,6 +195,7 @@ export class ProjectWorkspaceView extends ItemView {
 		root.addClass("pe-root");
 		root.addClass("pe-workspace");
 		this.chromeEl = root.createDiv({ cls: "pe-chrome-mount" });
+		this.trackingEl = root.createDiv({ cls: "pe-tracking-banner-mount" });
 		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
@@ -224,8 +235,31 @@ export class ProjectWorkspaceView extends ItemView {
 		).filter((task) => task.projectId === this.project!.id);
 		(this.leaf as WorkspaceLeaf & { updateHeader?: () => void }).updateHeader?.();
 		this.renderChrome();
+		this.renderTrackingBanner();
 		this.renderQuickAdd();
 		this.renderCurrentView();
+	}
+
+	private renderTrackingBanner(): void {
+		if (!this.trackingEl) {
+			return;
+		}
+		const session = this.plugin.getTrackingSession();
+		if (!isTrackingActive(session)) {
+			clearTrackingBanner(this.trackingEl);
+			return;
+		}
+		mountTrackingBanner({
+			container: this.trackingEl,
+			taskTitle: session.trackingTaskTitle || session.trackingTaskId,
+			startedAtIso: session.trackingStartedAt,
+			onStop: () => {
+				void this.plugin.stopTracking();
+			},
+			onDiscard: () => {
+				void this.plugin.discardTracking();
+			},
+		});
 	}
 
 	/** Public refresh after task mutations (Kanban drop, modal save, status). */

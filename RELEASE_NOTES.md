@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.12 — Live Start/Stop time tracking
+
+**EN:** Live timer Start/Stop and +15m quick log append existing `time_logs` only. Session in plugin `data.json` (one active task); survives reload. Manual time-log editor unchanged. Additive — no new note schema; Scheduler untouched. Does not overwrite v1.4.11.
+
+### Added
+
+- **Start / Stop tracking** — table row play/stop, Task Editor Live tracking, Global/Workspace banner with Stop / Discard. Stop writes one `time_logs` row (≥1 minute) via `vault.process`.
+- **Quick +15m** — row action (+30m in Task Editor) without starting the timer.
+- **Command** — **Stop task time tracking**.
+- Tracking fields on Settings (`trackingTaskId` / `trackingStartedAt` / path / title) migrate safely to empty idle defaults.
+
+### Notes
+
+- One timer at a time; starting another stops the previous (saving when long enough).
+- Deferred: work tags, recurrence, Planner, Focus, SP import.
+
+---
+
 ## 1.4.11 — Today view + Quick Add + Move to Today
 
 **EN:** Daily execution loop: Today list (plan day = `scheduled`, else `due`), Quick Add, Move to Today / Tomorrow. Additive only — no required new frontmatter; does not rewrite projects, budgets, team, ITSM, or Scheduler semantics. Does not overwrite v1.4.10.
