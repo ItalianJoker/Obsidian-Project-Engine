@@ -8,7 +8,7 @@
  * (MIT © 2026 Stepan Kropachev and dotpm contributors).
  */
 
-import { ItemView, WorkspaceLeaf } from "obsidian";
+import { ItemView, Notice, WorkspaceLeaf } from "obsidian";
 import type ProjectsEnginePlugin from "../main";
 import {
 	type Task,
@@ -16,11 +16,13 @@ import {
 	type TaskPriority,
 } from "../models/types";
 import { toWikiLink } from "../models/types";
+import { createQuickAddTask } from "../services/quickAddTask";
 import { loadAllTasks } from "../services/taskIo";
 import { copyProjectObsidianUri } from "../services/obsidianUri";
 import { formatProjectHeaderTitle } from "../services/projectHeaderTitle";
 import { EmptyState } from "../ui/EmptyState";
 import { renderProjectChrome } from "../ui/ProjectChrome";
+import { mountQuickAddBar } from "../ui/QuickAddBar";
 import { findProjectRow, loadProjectRows, type ProjectRow } from "./projectRows";
 import type { SubView } from "./SubView";
 import { EisenhowerSubView } from "./subviews/EisenhowerSubView";
@@ -90,6 +92,7 @@ export class ProjectWorkspaceView extends ItemView {
 	/** Survives TableSubView remounts across vault refresh. */
 	private readonly tableCollapsedIds = new Set<TaskId>();
 	private chromeEl!: HTMLElement;
+	private quickAddEl!: HTMLElement;
 	private filterEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
 	private initialized = false;
@@ -147,6 +150,7 @@ export class ProjectWorkspaceView extends ItemView {
 			await this.loadProject();
 		} else if (this.project) {
 			this.renderChrome();
+			this.renderQuickAdd();
 			this.renderCurrentView();
 		}
 		await super.setState(state, result as import("obsidian").ViewStateResult);
@@ -181,6 +185,7 @@ export class ProjectWorkspaceView extends ItemView {
 		root.addClass("pe-root");
 		root.addClass("pe-workspace");
 		this.chromeEl = root.createDiv({ cls: "pe-chrome-mount" });
+		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
 	}
@@ -219,6 +224,7 @@ export class ProjectWorkspaceView extends ItemView {
 		).filter((task) => task.projectId === this.project!.id);
 		(this.leaf as WorkspaceLeaf & { updateHeader?: () => void }).updateHeader?.();
 		this.renderChrome();
+		this.renderQuickAdd();
 		this.renderCurrentView();
 	}
 
@@ -229,6 +235,7 @@ export class ProjectWorkspaceView extends ItemView {
 
 	private renderMissing(): void {
 		this.chromeEl.empty();
+		this.quickAddEl?.empty();
 		this.filterEl.empty();
 		this.bodyEl.empty();
 		new EmptyState(this.bodyEl)
@@ -284,6 +291,7 @@ export class ProjectWorkspaceView extends ItemView {
 					state: this.getState(),
 				});
 				this.renderChrome();
+				this.renderQuickAdd();
 				this.renderCurrentView();
 			},
 			onSearchChange: (text) => {
@@ -393,6 +401,43 @@ export class ProjectWorkspaceView extends ItemView {
 		}
 	}
 
+	/**
+	 * Title-first Quick Add on Table mode (no auto-schedule — project Workspace).
+	 */
+	private renderQuickAdd(): void {
+		if (!this.quickAddEl) {
+			return;
+		}
+		if (!this.project || this.mode !== "table") {
+			this.quickAddEl.empty();
+			this.quickAddEl.removeClass("is-visible");
+			return;
+		}
+		const project = this.project;
+		this.quickAddEl.addClass("is-visible");
+		mountQuickAddBar({
+			container: this.quickAddEl,
+			placeholder: "Quick add task…",
+			onSubmit: async (title) => {
+				try {
+					await createQuickAddTask({
+						app: this.app,
+						settings: this.plugin.settings,
+						project,
+						title,
+						scheduleDay: null,
+					});
+					new Notice(`Added “${title.trim()}”`);
+					await this.refresh();
+					this.plugin.refreshOpenViews();
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					new Notice(`Could not add task: ${message}`);
+				}
+			},
+		});
+	}
+
 	private renderCurrentView(): void {
 		const project = this.project;
 		if (!project) {
@@ -426,6 +471,7 @@ export class ProjectWorkspaceView extends ItemView {
 				tasks: this.tasks,
 				filters: { ...this.filters },
 				container: this.bodyEl,
+				showScheduleActions: true,
 				collapsedIds: this.tableCollapsedIds,
 			});
 		} else if (this.mode === "gantt") {

@@ -506,6 +506,7 @@ export class ProjectOverviewView extends ItemView {
 			tasks: this.tasks,
 			filters: { ...this.filters },
 			container: this.tableEl,
+			showScheduleActions: true,
 			collapsedIds: this.tableCollapsedIds,
 		});
 		this.table.render();

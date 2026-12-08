@@ -2651,7 +2651,8 @@ button.pe-dashboard-project-name:active,
 	white-space: nowrap;
 }
 
-.pe-task-row-delete {
+.pe-task-row-delete,
+.pe-task-row-schedule {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2672,6 +2673,43 @@ button.pe-dashboard-project-name:active,
 	color: var(--text-error, #ef4444);
 	background: var(--background-modifier-hover) !important;
 	text-decoration: none;
+}
+
+.pe-task-row-schedule:hover {
+	color: var(--interactive-accent);
+	background: var(--background-modifier-hover) !important;
+	text-decoration: none;
+}
+
+.pe-quick-add-mount {
+	display: none;
+	padding: 0 16px 10px;
+}
+
+.pe-quick-add-mount.is-visible {
+	display: block;
+}
+
+.pe-quick-add {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.pe-quick-add-project {
+	flex: 0 1 220px;
+	min-width: 140px;
+	max-width: 100%;
+}
+
+.pe-quick-add-input {
+	flex: 1 1 180px;
+	min-width: 140px;
+}
+
+.pe-quick-add-btn {
+	flex: 0 0 auto;
 }
 
 .pe-te-actions {

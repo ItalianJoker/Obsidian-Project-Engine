@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.11 — Today view + Quick Add + Move to Today
+
+**EN:** Daily execution loop: Today list (plan day = `scheduled`, else `due`), Quick Add, Move to Today / Tomorrow. Additive only — no required new frontmatter; does not rewrite projects, budgets, team, ITSM, or Scheduler semantics. Does not overwrite v1.4.10.
+
+### Added
+
+- **Today** — Global Dashboard **Today** chip / command **Open Today** / homepage **Today** button. Membership = date of `scheduled`, else `due` when `scheduled` is empty; incomplete overdue plan days included. Hide completed; project badge; same complete/reopen confirm as the table.
+- **Quick Add** — title → Enter on Today (schedules for today) and project Workspace Table (no auto-schedule). Uses existing `taskIo` create path.
+- **Move to Today / Tomorrow** — row actions write `scheduled` only via `vault.process` (preserves existing time when present).
+- **Logical day start hour** — Settings → Date & time (default `0`); safe migration onto `DEFAULT_SETTINGS`.
+
+### Notes
+
+- Global Dashboard **All** and project Table / Board / Gantt / Eisenhower behaviour unchanged aside from optional schedule row actions and Workspace Quick Add.
+- Deferred: live timer, work tags, recurrence, Planner, Focus, SP import, saved Today order.
+
+---
+
 ## 1.4.10 — Flat filter chips + Settings title alignment
 
 **EN:** Manage Entities / filter chips are flat (no uneven theme button shadows); Settings section titles use Obsidian `setHeading` so they share the left edge with descriptions and setting cards. Does not overwrite v1.4.9.

@@ -2,14 +2,14 @@
  * @file GlobalDashboardView.ts
  * @purpose Global Tasks Dashboard — all tasks across projects with shared filters.
  * @dependencies taskIo, TableSubView / KanbanSubView / EisenhowerSubView,
- *   GlobalDashboardChrome, ProjectPickerModal, openTaskEditor
+ *   GlobalDashboardChrome, ProjectPickerModal, openTaskEditor, taskToday, quickAddTask
  * @usedBy main.ts, ViewRouter, DashboardView toolbar
  *
- * Reuses project Task section chrome (search, All/Filter, view switchers) and the
+ * Reuses project Task section chrome (search, Today/All/Filter, view switchers) and the
  * same SubViews as Workspace — Table / Board / Eisenhower — without duplicating
- * filter or card/table rendering. Project names render as clickable text links;
- * overdue rows keep `.pe-task-row--overdue` / due-pill highlighting from the
- * shared subviews. Margins match Workspace chrome (content flush under chrome).
+ * filter or card/table rendering. Today scope filters by plan day (`scheduled`, else
+ * `due`) and does not change All-mode behaviour. Project names render as clickable
+ * text links; overdue rows keep `.pe-task-row--overdue` highlighting.
  */
 
 import { ItemView, Notice, WorkspaceLeaf } from "obsidian";
@@ -20,13 +20,21 @@ import {
 	type TaskId,
 	type TaskPriority,
 } from "../models/types";
+import { createQuickAddTask } from "../services/quickAddTask";
 import { loadAllTasks } from "../services/taskIo";
+import {
+	countTodayScope,
+	filterTodayScopeTasks,
+	logicalDayIso,
+} from "../services/taskToday";
 import { EmptyState } from "../ui/EmptyState";
 import {
 	renderGlobalDashboardChrome,
+	type GlobalDashboardListScope,
 	type GlobalDashboardMode,
 } from "../ui/GlobalDashboardChrome";
 import { ProjectPickerModal } from "../ui/ProjectPickerModal";
+import { mountQuickAddBar } from "../ui/QuickAddBar";
 import { loadActiveProjectRows, type ProjectRow } from "./projectRows";
 import { openTaskEditor } from "./TaskEditor";
 import type { SubView } from "./SubView";
@@ -49,6 +57,11 @@ const TASK_PRIORITY_FILTERS: Array<"all" | TaskPriority> = [
 	"urgent",
 ];
 
+interface GlobalDashboardState {
+	listScope?: GlobalDashboardListScope;
+	[key: string]: unknown;
+}
+
 /**
  * Leaf aggregating tasks from every project with Table / Board / Eisenhower.
  */
@@ -56,6 +69,7 @@ export class GlobalDashboardView extends ItemView {
 	private tasks: Task[] = [];
 	private projects: ProjectRow[] = [];
 	private mode: GlobalDashboardMode = "table";
+	private listScope: GlobalDashboardListScope = "all";
 	private filters: TaskDashboardFilters = {
 		text: "",
 		status: "all",
@@ -65,11 +79,14 @@ export class GlobalDashboardView extends ItemView {
 	private showFilterPanel = false;
 	private reloadTimer: number | null = null;
 	private chromeEl!: HTMLElement;
+	private quickAddEl!: HTMLElement;
 	private filterEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
 	private subview: SubView | null = null;
 	/** Survives TableSubView remounts across vault refresh. */
 	private readonly tableCollapsedIds = new Set<TaskId>();
+	/** Last project chosen in Quick Add (session-local). */
+	private quickAddProjectId = "";
 
 	constructor(
 		leaf: WorkspaceLeaf,
@@ -84,11 +101,49 @@ export class GlobalDashboardView extends ItemView {
 	}
 
 	override getDisplayText(): string {
-		return "Global Dashboard";
+		return this.listScope === "today" ? "Today" : "Global Dashboard";
 	}
 
 	override getIcon(): string {
-		return "layout-list";
+		return this.listScope === "today" ? "sun" : "layout-list";
+	}
+
+	override getState(): GlobalDashboardState {
+		return { listScope: this.listScope };
+	}
+
+	override async setState(state: GlobalDashboardState, result: unknown): Promise<void> {
+		if (state.listScope === "today" || state.listScope === "all") {
+			this.listScope = state.listScope;
+		}
+		await super.setState(state, result as import("obsidian").ViewStateResult);
+		if (this.chromeEl) {
+			this.renderChrome();
+			this.renderQuickAdd();
+			this.renderCurrentView();
+			this.leaf.view.app.workspace.requestSaveLayout();
+		}
+	}
+
+	/**
+	 * Switch list scope (All vs Today) and refresh chrome / body.
+	 */
+	public setListScope(scope: GlobalDashboardListScope): void {
+		if (this.listScope === scope) {
+			this.renderChrome();
+			this.renderQuickAdd();
+			this.renderCurrentView();
+			return;
+		}
+		this.listScope = scope;
+		if (scope === "today") {
+			this.mode = "table";
+			this.filters.hideCompleted = true;
+		}
+		this.app.workspace.requestSaveLayout();
+		this.renderChrome();
+		this.renderQuickAdd();
+		this.renderCurrentView();
 	}
 
 	override async onOpen(): Promise<void> {
@@ -98,6 +153,7 @@ export class GlobalDashboardView extends ItemView {
 		root.addClass("pe-root");
 		root.addClass("pe-global-dashboard");
 		this.chromeEl = root.createDiv({ cls: "pe-chrome-mount" });
+		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
 		this.registerVaultListeners();
@@ -146,8 +202,33 @@ export class GlobalDashboardView extends ItemView {
 			this.plugin.settings.hoursPerManday,
 		);
 		this.tasks = allTasks.filter((task) => activeIds.has(task.projectId));
+		if (
+			this.quickAddProjectId &&
+			!this.projects.some((project) => project.id === this.quickAddProjectId)
+		) {
+			this.quickAddProjectId = "";
+		}
+		if (!this.quickAddProjectId && this.projects.length === 1) {
+			this.quickAddProjectId = this.projects[0]!.id;
+		}
 		this.renderChrome();
+		this.renderQuickAdd();
 		this.renderCurrentView();
+	}
+
+	private logicalToday(): string {
+		return logicalDayIso(new Date(), this.plugin.settings.logicalDayStartHour);
+	}
+
+	private scopedTasks(): Task[] {
+		if (this.listScope !== "today") {
+			return this.tasks;
+		}
+		return filterTodayScopeTasks(
+			this.tasks,
+			this.logicalToday(),
+			this.plugin.settings.taskStatuses,
+		);
 	}
 
 	private renderChrome(): void {
@@ -156,15 +237,33 @@ export class GlobalDashboardView extends ItemView {
 			this.filters.priority !== "all" ||
 			this.showFilterPanel;
 
+		let scopeBadgeText: string | undefined;
+		if (this.listScope === "today") {
+			const counts = countTodayScope(
+				this.tasks,
+				this.logicalToday(),
+				this.plugin.settings.taskStatuses,
+			);
+			scopeBadgeText =
+				counts.overdue > 0
+					? `${counts.today} today · ${counts.overdue} overdue`
+					: `${counts.today} today`;
+		}
+
 		renderGlobalDashboardChrome({
 			container: this.chromeEl,
 			mode: this.mode,
+			listScope: this.listScope,
 			searchText: this.filters.text,
 			filterAll: !filterActive,
+			scopeBadgeText,
 			onModeChange: (mode) => {
 				this.mode = mode;
 				this.renderChrome();
 				this.renderCurrentView();
+			},
+			onListScopeChange: (scope) => {
+				this.setListScope(scope);
 			},
 			onSearchChange: (text) => {
 				this.filters.text = text;
@@ -199,7 +298,7 @@ export class GlobalDashboardView extends ItemView {
 		});
 
 		this.filterEl.empty();
-		if (this.showFilterPanel) {
+		if (this.showFilterPanel && this.listScope === "all") {
 			this.filterEl.addClass("is-open");
 			const status = this.filterEl.createEl("select", {
 				cls: "pe-input pe-touch-target pe-header-filter",
@@ -251,6 +350,61 @@ export class GlobalDashboardView extends ItemView {
 		}
 	}
 
+	private renderQuickAdd(): void {
+		if (this.listScope !== "today") {
+			this.quickAddEl.empty();
+			this.quickAddEl.removeClass("is-visible");
+			return;
+		}
+		this.quickAddEl.addClass("is-visible");
+		const sorted = [...this.projects].sort((a, b) =>
+			a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+		);
+		mountQuickAddBar({
+			container: this.quickAddEl,
+			placeholder: "Quick add for today…",
+			projects: sorted.map((project) => ({
+				id: project.id,
+				label: `${project.id} — ${project.name}`,
+			})),
+			selectedProjectId: this.quickAddProjectId,
+			onProjectChange: (id) => {
+				this.quickAddProjectId = id;
+			},
+			onSubmit: async (title) => {
+				await this.submitQuickAdd(title);
+			},
+		});
+	}
+
+	private async submitQuickAdd(title: string): Promise<void> {
+		if (this.projects.length === 0) {
+			new Notice("Create a project first");
+			return;
+		}
+		const project =
+			this.projects.find((row) => row.id === this.quickAddProjectId) ?? null;
+		if (!project) {
+			new Notice("Select a project for Quick Add");
+			return;
+		}
+		try {
+			await createQuickAddTask({
+				app: this.app,
+				settings: this.plugin.settings,
+				project,
+				title,
+				scheduleDay: this.logicalToday(),
+			});
+			new Notice(`Added “${title.trim()}” for today`);
+			await this.reload();
+			this.plugin.refreshOpenViews();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Could not add task: ${message}`);
+		}
+	}
+
 	private renderCurrentView(): void {
 		this.subview?.destroy?.();
 		this.subview = null;
@@ -267,13 +421,24 @@ export class GlobalDashboardView extends ItemView {
 			return;
 		}
 
+		const sourceTasks = this.scopedTasks();
+		if (this.listScope === "today" && sourceTasks.length === 0) {
+			new EmptyState(this.bodyEl)
+				.setIcon("☀")
+				.setTitle("Nothing for today")
+				.setBody(
+					"Quick Add a task above, or use Move to Today on a task in All / a project table.",
+				);
+			return;
+		}
+
 		const onChanged = (): void => {
 			void this.reload();
 			this.plugin.refreshOpenViews();
 		};
 		const onNewTask = (): void => this.openNewTask();
 
-		const scopedTasks = this.tasks.filter((task) => {
+		const scopedTasks = sourceTasks.filter((task) => {
 			if (this.filters.status !== "all" && task.status !== this.filters.status) {
 				return false;
 			}
@@ -283,15 +448,18 @@ export class GlobalDashboardView extends ItemView {
 			return true;
 		});
 
+		const showScheduleActions = true;
+
 		if (this.mode === "table") {
 			this.subview = new TableSubView({
 				app: this.app,
 				plugin: this.plugin,
 				projects: this.projects,
-				tasks: this.tasks,
+				tasks: sourceTasks,
 				filters: { ...this.filters },
 				container: this.bodyEl,
 				showProjectBadge: true,
+				showScheduleActions,
 				onNewTask,
 				collapsedIds: this.tableCollapsedIds,
 			});
@@ -335,7 +503,9 @@ export class GlobalDashboardView extends ItemView {
 			projects: this.projects,
 			title: "New Task",
 			message: "Select the project for this task.",
+			initialProjectId: this.quickAddProjectId || undefined,
 			onPick: (project) => {
+				this.quickAddProjectId = project.id;
 				void openTaskEditor(this.plugin, {
 					projectId: project.id,
 					projectLink: toWikiLink(project.file.basename),
@@ -351,13 +521,29 @@ export class GlobalDashboardView extends ItemView {
  */
 export async function activateGlobalDashboardView(
 	plugin: ProjectsEnginePlugin,
+	options?: { listScope?: GlobalDashboardListScope },
 ): Promise<void> {
 	const { workspace } = plugin.app;
+	const wantToday = options?.listScope === "today";
 	for (const existing of workspace.getLeavesOfType(GLOBAL_DASHBOARD_VIEW_TYPE)) {
+		if (existing.view instanceof GlobalDashboardView) {
+			if (wantToday) {
+				existing.view.setListScope("today");
+			} else if (options?.listScope === "all") {
+				existing.view.setListScope("all");
+			}
+		}
 		workspace.revealLeaf(existing);
 		return;
 	}
 	const leaf = workspace.getLeaf("tab");
-	await leaf.setViewState({ type: GLOBAL_DASHBOARD_VIEW_TYPE, active: true });
+	await leaf.setViewState({
+		type: GLOBAL_DASHBOARD_VIEW_TYPE,
+		active: true,
+		state: wantToday ? { listScope: "today" } : {},
+	});
 	workspace.revealLeaf(leaf);
+	if (wantToday && leaf.view instanceof GlobalDashboardView) {
+		leaf.view.setListScope("today");
+	}
 }

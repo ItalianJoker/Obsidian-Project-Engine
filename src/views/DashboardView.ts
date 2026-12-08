@@ -283,6 +283,9 @@ export class DashboardView extends ItemView {
 		});
 
 		const right = bar.createDiv({ cls: "pe-toolbar-right" });
+		this.toolButton(right, "Today", false, () => {
+			void activateGlobalDashboardView(this.plugin, { listScope: "today" });
+		});
 		this.toolButton(right, "Global Dashboard", false, () => {
 			void activateGlobalDashboardView(this.plugin);
 		});

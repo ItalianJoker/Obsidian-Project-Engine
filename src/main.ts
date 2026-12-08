@@ -58,6 +58,7 @@ import { activateGanttView } from "./views/GanttView";
 import { ViewRouter } from "./views/ViewRouter";
 import { openTaskEditorForActiveProject } from "./views/TaskEditor";
 import { normalizeTemplatesFolder } from "./services/noteTemplates";
+import { normaliseLogicalDayStartHour } from "./services/taskToday";
 import {
 	normaliseReminderMinutesBefore,
 	REMINDER_POLL_INTERVAL_MS,
@@ -143,6 +144,14 @@ export default class ProjectsEnginePlugin extends Plugin {
 			name: "Open global dashboard",
 			callback: () => {
 				void activateGlobalDashboardView(this);
+			},
+		});
+
+		this.addCommand({
+			id: "open-today",
+			name: "Open Today",
+			callback: () => {
+				void activateGlobalDashboardView(this, { listScope: "today" });
 			},
 		});
 
@@ -444,6 +453,10 @@ export default class ProjectsEnginePlugin extends Plugin {
 		this.settings.reminderMinutesBefore = normaliseReminderMinutesBefore(
 			this.settings.reminderMinutesBefore,
 			15,
+		);
+		this.settings.logicalDayStartHour = normaliseLogicalDayStartHour(
+			this.settings.logicalDayStartHour,
+			0,
 		);
 		this.settings.reminderFiredKeys = Array.isArray(this.settings.reminderFiredKeys)
 			? this.settings.reminderFiredKeys.filter(

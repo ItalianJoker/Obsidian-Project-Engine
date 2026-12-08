@@ -7,6 +7,15 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.11
+
+### Added
+
+- **Today** — Global Dashboard Today scope / **Open Today** command. Plan day = \`scheduled\`, else \`due\`; overdue incomplete included. Hide completed; project badge; same complete/reopen as the table.
+- **Quick Add** — title → Enter on Today (schedule=today) and Workspace Table.
+- **Move to Today / Tomorrow** — row actions write \`scheduled\` only via \`vault.process\`.
+- **Logical day start hour** — Settings → Date & time (default 0); safe migration.
+
 ## 1.4.10
 
 ### Fixed
