@@ -1798,10 +1798,67 @@ button.pe-dashboard-project-name:active,
 	box-sizing: border-box;
 }
 
-.pe-dashboard .pe-toolbar {
+.pe-dashboard .pe-toolbar,
+.pe-dashboard-toolbar {
 	padding-left: 0;
 	padding-right: 0;
 	margin-inline: 0;
+	flex-direction: column;
+	align-items: stretch;
+	gap: 10px;
+}
+
+.pe-dashboard-toolbar-title {
+	flex: 0 0 auto;
+	width: 100%;
+	min-width: 0;
+}
+
+.pe-dashboard-toolbar-title .pe-toolbar-title,
+.pe-dashboard-toolbar-title .pe-dashboard-title {
+	max-width: 100%;
+}
+
+.pe-dashboard-toolbar-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-width: 0;
+}
+
+.pe-dashboard-toolbar-controls .pe-toolbar-filters {
+	flex: 1 1 220px;
+	min-width: 0;
+	justify-content: flex-start;
+}
+
+.pe-dashboard-toolbar-controls .pe-toolbar-right {
+	flex: 1 1 auto;
+	margin-left: 0;
+	justify-content: flex-start;
+	min-width: 0;
+}
+
+.pe-dashboard-toolbar-controls .pe-toolbar-search {
+	flex: 1 1 160px;
+	min-width: 120px;
+	max-width: 100%;
+}
+
+.pe-dashboard-toolbar-controls .pe-toolbar-filter {
+	flex: 1 1 140px;
+	min-width: 120px;
+	max-width: 100%;
+}
+
+/* Keep Today / Planner / Global Dashboard visible; wrap instead of hiding. */
+.pe-dashboard .pe-toolbar-right .pe-secondary,
+.pe-dashboard .pe-toolbar-right .pe-primary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 }
 
 .pe-dashboard .pe-content {
@@ -1821,6 +1878,18 @@ button.pe-dashboard-project-name:active,
 	letter-spacing: 0.04em;
 	text-transform: uppercase;
 	color: var(--text-muted);
+}
+
+.pe-dashboard-actions .pe-inline-row {
+	flex-wrap: wrap;
+	align-items: stretch;
+	gap: 8px;
+}
+
+.pe-dashboard-actions .pe-inline-row .pe-primary,
+.pe-dashboard-actions .pe-inline-row .pe-secondary {
+	flex: 1 1 auto;
+	min-width: min(140px, 100%);
 }
 
 .pe-dashboard-archived {
@@ -1869,8 +1938,25 @@ button.pe-dashboard-project-name:active,
 }
 
 @media (max-width: 720px) {
+	/* Legacy compact toolbar elsewhere — dashboard keeps buttons (wrap below title). */
 	.pe-toolbar-right .pe-secondary {
 		display: none;
+	}
+
+	.pe-dashboard .pe-toolbar-right .pe-secondary,
+	.pe-dashboard-toolbar .pe-toolbar-right .pe-secondary {
+		display: inline-flex;
+	}
+
+	.pe-dashboard-toolbar-controls {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.pe-dashboard-toolbar-controls .pe-toolbar-filters,
+	.pe-dashboard-toolbar-controls .pe-toolbar-right {
+		flex: 1 1 auto;
+		width: 100%;
 	}
 
 	.pe-metric-strip {
@@ -3684,6 +3770,7 @@ button.pe-dashboard-project-name:active,
 
 .pe-eisenhower-card-title,
 .pe-kanban-card-title,
+.pe-planner-card-title,
 .pe-gantt-label-text {
 	display: block;
 	min-height: unset !important;
@@ -4398,22 +4485,34 @@ button.pe-dashboard-project-name:active,
 }
 
 /* —— Planner (rolling day columns) —— */
+.pe-planner {
+	min-width: 0;
+}
+
 .pe-planner-body {
-	overflow-x: auto;
+	overflow-x: hidden;
+	overflow-y: auto;
+	min-width: 0;
+	padding: 0 12px 12px;
+	box-sizing: border-box;
 }
 
 .pe-planner-board {
-	display: flex;
+	display: grid;
+	/* Wrap day columns onto multiple rows instead of one clipping row. */
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
 	gap: 12px;
 	align-items: stretch;
 	min-height: 240px;
+	width: 100%;
+	min-width: 0;
 	padding-bottom: 8px;
+	box-sizing: border-box;
 }
 
 .pe-planner-column {
-	flex: 1 1 160px;
-	min-width: 148px;
-	max-width: 240px;
+	min-width: 0;
+	max-width: 100%;
 	background: var(--background-secondary);
 	border-radius: 8px;
 	padding: 8px;
@@ -4421,6 +4520,8 @@ button.pe-dashboard-project-name:active,
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
+	box-sizing: border-box;
+	overflow: hidden;
 }
 
 .pe-planner-column--today {
@@ -4428,7 +4529,6 @@ button.pe-dashboard-project-name:active,
 }
 
 .pe-planner-column--unplanned {
-	flex: 0 0 160px;
 	background: var(--background-primary-alt, var(--background-secondary));
 }
 
@@ -4442,11 +4542,27 @@ button.pe-dashboard-project-name:active,
 	flex-direction: column;
 	gap: 2px;
 	padding: 2px 4px 4px;
+	min-width: 0;
 }
 
 .pe-planner-title {
 	margin: 0;
 	font-size: 0.95em;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pe-planner-subtitle,
+.pe-planner-count,
+.pe-planner-capacity-label {
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .pe-planner-subtitle {
@@ -4466,6 +4582,7 @@ button.pe-dashboard-project-name:active,
 	flex-direction: column;
 	gap: 4px;
 	margin-top: 4px;
+	min-width: 0;
 }
 
 .pe-planner-capacity-label {
@@ -4499,6 +4616,7 @@ button.pe-dashboard-project-name:active,
 	flex-direction: column;
 	gap: 8px;
 	flex: 1;
+	min-width: 0;
 }
 
 .pe-planner-card {
@@ -4509,6 +4627,10 @@ button.pe-dashboard-project-name:active,
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	box-sizing: border-box;
 }
 
 .pe-planner-card.is-dragging {
@@ -4519,35 +4641,73 @@ button.pe-dashboard-project-name:active,
 	border-color: var(--text-error, var(--text-accent));
 }
 
+.pe-planner-card .pe-project-link {
+	display: block;
+	max-width: 100%;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .pe-planner-card-head {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: flex-start;
 	gap: 4px;
+	min-width: 0;
+	width: 100%;
+}
+
+.pe-planner-card-head .pe-task-title-row {
+	flex: 1 1 100%;
+	min-width: 0;
+	max-width: 100%;
 }
 
 .pe-planner-card-title {
 	font-weight: 600;
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	/* Prefer readable wrap on narrow columns; clamp so cards stay compact. */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	word-break: break-word;
+	overflow-wrap: anywhere;
 }
 
 .pe-planner-estimate {
 	font-size: 0.8em;
 	color: var(--text-muted);
+	min-width: 0;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .pe-planner-card-actions {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 4px;
+	min-width: 0;
+	width: 100%;
 }
 
 .pe-planner-day-fallback {
 	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	font-size: 0.85em;
+	box-sizing: border-box;
 }
 
 .pe-planner-empty {
 	margin: 4px;
+	overflow-wrap: anywhere;
 }
 
 .pe-planner-ghost {
@@ -4562,12 +4722,18 @@ button.pe-dashboard-project-name:active,
 
 @media (max-width: 719px) {
 	.pe-planner-board {
-		flex-wrap: nowrap;
+		/* ~2 columns on typical phone widths; wraps further as needed. */
+		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		gap: 10px;
 	}
 
-	.pe-planner-column {
-		min-width: 160px;
-		max-width: 200px;
-		flex: 0 0 170px;
+	.pe-planner-body {
+		padding: 0 8px 12px;
+	}
+}
+
+@media (max-width: 379px) {
+	.pe-planner-board {
+		grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
 	}
 }

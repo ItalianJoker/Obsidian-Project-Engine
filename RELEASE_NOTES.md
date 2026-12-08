@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.16 — Planner overflow + Projects toolbar
+
+**EN:** Planner day columns wrap onto multiple rows on narrow viewports instead of one clipping horizontal strip. Projects homepage toolbar stacks title above wrapping filters/actions (Manage Entities chips wrap too). CSS/markup only; no vault/schema changes. Does not overwrite v1.4.15.
+
+### Fixed
+
+- **Planner overflow** — `pe-planner-board` uses CSS grid `auto-fit` / `minmax` so day columns wrap (≈2 per row on phones); removed mobile `flex-wrap: nowrap` + fixed column widths that forced horizontal cram.
+- **Readable Planner text** — titles / subtitles / capacity / project links / card titles use ellipsis or 2-line clamp with `min-width: 0` overflow containment; touch targets unchanged.
+- **Projects toolbar** — **Projects** title on its own row; search / governance / customer / Today / Planner / Global Dashboard / New project wrap below (no longer hidden or crammed beside the title on small screens).
+- **Manage Entities** — Customer / Stakeholder / Type / Tech chips wrap cleanly on narrow widths.
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.15 — Planner day columns
 
 **EN:** Rolling N-day Planner with Unplanned rail; drag or Plan-for actions write `scheduled` via existing `moveTaskToDay` (`vault.process`). Optional capacity % = sum(`estimate_hours`) vs Settings Hours per day. Reuses Today membership helpers; no Gantt overload; no recurrence projections. Additive — no required new frontmatter; Scheduler / projects / budgets / ITSM untouched. Does not overwrite v1.4.14.

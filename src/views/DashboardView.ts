@@ -219,11 +219,14 @@ export class DashboardView extends ItemView {
 	private renderToolbar(): void {
 		const bar = this.toolbarEl;
 		bar.empty();
+		bar.addClass("pe-dashboard-toolbar");
 
-		const left = bar.createDiv({ cls: "pe-toolbar-left" });
-		left.createEl("h2", { text: "Projects", cls: "pe-toolbar-title pe-dashboard-title" });
+		/* Title on its own row; filters/actions wrap below (mobile-friendly). */
+		const titleRow = bar.createDiv({ cls: "pe-toolbar-left pe-dashboard-toolbar-title" });
+		titleRow.createEl("h2", { text: "Projects", cls: "pe-toolbar-title pe-dashboard-title" });
 
-		const center = bar.createDiv({ cls: "pe-toolbar-center pe-toolbar-filters" });
+		const controls = bar.createDiv({ cls: "pe-dashboard-toolbar-controls" });
+		const center = controls.createDiv({ cls: "pe-toolbar-center pe-toolbar-filters" });
 		const search = center.createEl("input", {
 			cls: "pe-toolbar-search pe-touch-target",
 			attr: {
@@ -282,7 +285,7 @@ export class DashboardView extends ItemView {
 			this.render();
 		});
 
-		const right = bar.createDiv({ cls: "pe-toolbar-right" });
+		const right = controls.createDiv({ cls: "pe-toolbar-right" });
 		this.toolButton(right, "Today", false, () => {
 			void activateGlobalDashboardView(this.plugin, { listScope: "today" });
 		});
