@@ -84,7 +84,6 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 	const caret = captureSearchCaret(container);
 	container.empty();
 	container.addClass("pe-chrome");
-	container.addClass("pe-global-chrome");
 
 	const top = container.createDiv({ cls: "pe-chrome-top" });
 	const identity = top.createDiv({ cls: "pe-chrome-identity" });

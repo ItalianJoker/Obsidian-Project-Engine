@@ -7,6 +7,14 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.21
+
+### Fixed
+
+- **Final task-surface parity** — Global Dashboard task area now follows the same shared workspace wrapper/chrome path as project task surfaces.
+- **Spacing consistency** — search/filter/task-table spacing uses shared chrome/table rules; Global-only spacing overrides removed.
+- **Visual override cleanup** — removed Global-only container/chrome overrides that caused border/chrome drift.
+
 ## 1.4.20
 
 ### Fixed
