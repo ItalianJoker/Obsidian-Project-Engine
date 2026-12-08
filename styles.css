@@ -3093,7 +3093,6 @@ button.pe-dashboard-project-name:active,
 }
 
 .pe-workspace .pe-content,
-.pe-global-dashboard .pe-content,
 .pe-overview .pe-overview-table {
 	padding: 0 0 8px;
 }
@@ -4341,18 +4340,6 @@ button.pe-dashboard-project-name:active,
 
 .pe-project-picker-select {
 	width: 100%;
-}
-
-.pe-global-dashboard {
-	display: flex;
-	flex-direction: column;
-	overflow: auto;
-}
-
-/* Match single-project Workspace: chrome owns inset; content stays flush. */
-.pe-global-dashboard .pe-content {
-	flex: 1 1 auto;
-	min-height: 0;
 }
 
 .pe-task-project-badge-wrap {

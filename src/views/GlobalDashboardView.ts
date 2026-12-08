@@ -162,7 +162,7 @@ export class GlobalDashboardView extends ItemView {
 		const root = this.contentEl;
 		root.empty();
 		root.addClass("pe-root");
-		root.addClass("pe-global-dashboard");
+		root.addClass("pe-workspace");
 		this.chromeEl = root.createDiv({ cls: "pe-chrome-mount" });
 		this.trackingEl = root.createDiv({ cls: "pe-tracking-banner-mount" });
 		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
