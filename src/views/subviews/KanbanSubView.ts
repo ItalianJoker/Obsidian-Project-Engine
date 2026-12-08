@@ -16,6 +16,7 @@ import type ProjectsEnginePlugin from "../../main";
 import {
 	activeTaskStatuses,
 	defaultTaskStatusId,
+	isCompletedTaskStatus,
 	taskStatusLabel,
 	type Task,
 	type TaskStatusOption,
@@ -23,6 +24,10 @@ import {
 import { toWikiLink } from "../../models/types";
 import { formatDuePill, formatDisplayDateTime, isOverdue, effectiveDue } from "../../services/dateFormat";
 import { PersistStatusCommand } from "../../services/taskCommands";
+import {
+	maybeSpawnRecurrenceOnComplete,
+	taskToRecurrenceSource,
+} from "../../services/taskRecurrence";
 import { EmptyState } from "../../ui/EmptyState";
 import { wireKanbanCardDnD, wireKanbanColumnDrop } from "../kanbanDnD";
 import { findProjectRow, type ProjectRow } from "../projectRows";
@@ -298,15 +303,38 @@ export class KanbanSubView implements SubView {
 			new Notice("Task file missing");
 			return;
 		}
+		const previousStatus = task.status;
 		const command = new PersistStatusCommand(
 			this.props.app.vault,
 			file,
-			task.status,
+			previousStatus,
 			status,
 		);
 		this.props.plugin.commandStack.execute(command);
 		await command.settled();
 		new Notice(`Moved to ${taskStatusLabel(columns, status)}`);
+		const project = this.resolveProject(task);
+		if (project) {
+			try {
+				const result = await maybeSpawnRecurrenceOnComplete({
+					app: this.props.app,
+					settings: this.props.plugin.settings,
+					task: taskToRecurrenceSource(task),
+					previousStatus,
+					nextStatus: status,
+					isCompleted: (id) =>
+						isCompletedTaskStatus(id, this.props.plugin.settings.taskStatuses),
+					projectFile: project.file,
+				});
+				if (result.spawned) {
+					new Notice(`Next recurring task created (${result.nextId})`);
+				}
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				new Notice(`Recurrence spawn failed: ${message}`);
+			}
+		}
+		this.props.onChanged();
 	}
 }
 

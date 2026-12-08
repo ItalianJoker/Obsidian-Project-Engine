@@ -124,6 +124,8 @@ describe("filterTasks workTag", () => {
 			isStageBoundary: false,
 			filePath: `${partial.id}.md`,
 			workTags: [],
+			repeat: null,
+			repeatSeriesId: null,
 			customFields: {},
 			...partial,
 		};

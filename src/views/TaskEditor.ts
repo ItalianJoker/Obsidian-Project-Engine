@@ -20,6 +20,7 @@ import type {
 import {
 	activeTaskStatuses,
 	defaultTaskStatusId,
+	isCompletedTaskStatus,
 	resolveEisenhowerFlags,
 	toWikiLink,
 } from "../models/types";
@@ -54,6 +55,7 @@ import {
 	formatHoursAndGiornate,
 } from "../services/timeLogs";
 import { normaliseWorkTag, parseWorkTags } from "../services/taskWorkTags";
+import { maybeSpawnRecurrenceOnComplete } from "../services/taskRecurrence";
 import { splitFrontmatter } from "../services/frontmatter";
 import {
 	calendarDatePart,
@@ -280,6 +282,7 @@ export class TaskEditor {
 		this.addAssignee();
 		this.addNotes();
 		this.addWorkTags();
+		this.addRepeat();
 		this.addFlags();
 		this.addDependencies();
 		this.addLiveTracking();
@@ -387,6 +390,66 @@ export class TaskEditor {
 			}
 		});
 		render();
+	}
+
+	/**
+	 * Optional recurrence — root tasks only. Missing = no-op for old notes.
+	 */
+	private addRepeat(): void {
+		if (this.draft.parentId != null) {
+			return;
+		}
+		const wrap = this.rootEl!.createDiv({ cls: "pe-field pe-repeat-field" });
+		wrap.createEl("label", { text: "Repeat", cls: "pe-label" });
+		wrap.createEl("p", {
+			cls: "pe-help",
+			text: "Optional. On complete, creates the next root task note (no Auto-schedule). Subtasks cannot recur.",
+		});
+		const row = wrap.createDiv({ cls: "pe-repeat-row" });
+		const every = row.createEl("select", {
+			cls: "pe-input pe-touch-target",
+			attr: { "aria-label": "Repeat every" },
+		});
+		every.createEl("option", { text: "Does not repeat", attr: { value: "" } });
+		every.createEl("option", { text: "Daily", attr: { value: "day" } });
+		every.createEl("option", { text: "Weekly", attr: { value: "week" } });
+		every.createEl("option", { text: "Monthly", attr: { value: "month" } });
+		every.value = this.draft.repeat?.every ?? "";
+
+		const interval = row.createEl("input", {
+			cls: "pe-input pe-touch-target pe-repeat-interval",
+			attr: {
+				type: "number",
+				min: "1",
+				max: "365",
+				step: "1",
+				"aria-label": "Repeat interval",
+				title: "Interval",
+			},
+		});
+		interval.value = String(this.draft.repeat?.interval ?? 1);
+		interval.disabled = !this.draft.repeat;
+
+		const sync = (): void => {
+			const unit = every.value;
+			if (!unit) {
+				this.draft.repeat = null;
+				interval.disabled = true;
+				return;
+			}
+			const n = Math.min(365, Math.max(1, Math.floor(Number(interval.value) || 1)));
+			interval.value = String(n);
+			interval.disabled = false;
+			this.draft.repeat = {
+				every: unit as "day" | "week" | "month",
+				interval: n,
+			};
+			if (!this.draft.repeatSeriesId) {
+				this.draft.repeatSeriesId = this.draft.id;
+			}
+		};
+		every.addEventListener("change", sync);
+		interval.addEventListener("change", sync);
 	}
 
 	private addText(label: string, value: string, onChange: (value: string) => void): void {
@@ -1084,7 +1147,10 @@ export class TaskEditor {
 
 		this.isSubmitting = true;
 		try {
+			const previousStatus =
+				this.allTasks.find((task) => task.id === this.draft.id)?.status ?? this.draft.status;
 			await this.persistDraft();
+			await this.maybeSpawnRecurrenceAfterSave(previousStatus);
 			this.baselineJson = JSON.stringify(this.draft);
 			new Notice(`Saved task ${this.draft.id}`);
 			this.plugin.refreshOpenViews();
@@ -1104,6 +1170,74 @@ export class TaskEditor {
 		} finally {
 			this.isSubmitting = false;
 		}
+	}
+
+	/**
+	 * Opt-in recurrence after editor save when status becomes completed.
+	 */
+	private async maybeSpawnRecurrenceAfterSave(previousStatus: string): Promise<void> {
+		if (this.draft.parentId != null || !this.draft.repeat) {
+			return;
+		}
+		const projectFile = this.app.vault.getAbstractFileByPath(
+			// Prefer known project note from allTasks project link basename search —
+			// use tasks folder parent via draft projectId lookup through indexer rows.
+			this.findProjectFilePath() ?? "",
+		);
+		if (!(projectFile instanceof TFile)) {
+			return;
+		}
+		try {
+			const result = await maybeSpawnRecurrenceOnComplete({
+				app: this.app,
+				settings: this.plugin.settings,
+				task: {
+					id: this.draft.id,
+					title: this.draft.title,
+					project: this.draft.project,
+					projectId: this.draft.projectId,
+					parentId: this.draft.parentId,
+					filePath: this.draft.filePath,
+					status: this.draft.status,
+					priority: this.draft.priority,
+					important: this.draft.important,
+					estimateHours: this.draft.estimateHours,
+					durationDays: this.draft.durationDays,
+					due: this.draft.due,
+					scheduled: this.draft.scheduled,
+					startDate: this.draft.startDate,
+					endDate: this.draft.endDate,
+					assignee: this.draft.assignee,
+					notes: this.draft.notes,
+					workTags: this.draft.workTags,
+					repeat: this.draft.repeat,
+					repeatSeriesId: this.draft.repeatSeriesId,
+				},
+				previousStatus,
+				nextStatus: this.draft.status,
+				isCompleted: (status) =>
+					isCompletedTaskStatus(status, this.plugin.settings.taskStatuses),
+				projectFile,
+			});
+			if (result.spawned) {
+				new Notice(`Next recurring task created (${result.nextId})`);
+				// Draft no longer owns repeat (moved to next instance).
+				this.draft.repeat = null;
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Recurrence spawn failed: ${message}`);
+		}
+	}
+
+	private findProjectFilePath(): string | null {
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
+			if (fm?.pe_type === "project" && fm?.id === this.draft.projectId) {
+				return file.path;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -1272,6 +1406,8 @@ function taskToDraft(task: Task): TaskDraft {
 		assignee: task.assignee,
 		notes: task.notes,
 		workTags: [...(task.workTags ?? [])],
+		repeat: task.repeat ? { ...task.repeat } : null,
+		repeatSeriesId: task.repeatSeriesId,
 		customFields: { ...task.customFields },
 		filePath: task.filePath,
 	};

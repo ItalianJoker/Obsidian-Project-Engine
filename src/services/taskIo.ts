@@ -28,6 +28,8 @@ import {
 } from "./timeLogs";
 import { calendarDatePart } from "./dateFormat";
 import { compareTasksBySortOrder } from "./taskOrder";
+import type { TaskRepeatConfig } from "../models/types";
+import { parseTaskRepeat, serialiseTaskRepeat } from "./taskRepeatConfig";
 import { parseWorkTags } from "./taskWorkTags";
 import { joinVaultPath, noteExists, processNote, sanitiseNoteBasename, writeNoteAtomic } from "./vaultIo";
 
@@ -85,6 +87,10 @@ export interface TaskDraft {
 	 * @see Task.workTags
 	 */
 	workTags: string[];
+	/** Optional root-task recurrence. @see Task.repeat */
+	repeat: TaskRepeatConfig | null;
+	/** Shared series id. @see Task.repeatSeriesId */
+	repeatSeriesId: string | null;
 	customFields: CustomFieldMap;
 	filePath: string;
 }
@@ -152,6 +158,8 @@ export function blankTaskDraft(args: {
 		stageSequence: args.stageSequence,
 		notes: "",
 		workTags: [],
+		repeat: null,
+		repeatSeriesId: null,
 		customFields: {},
 		filePath: args.filePath,
 	};
@@ -222,6 +230,11 @@ export function parseTaskNote(
 		filePath: file.path,
 		notes: typeof data.notes === "string" ? data.notes : undefined,
 		workTags: parseWorkTags(data.pe_work_tags),
+		repeat: parseTaskRepeat(data.repeat),
+		repeatSeriesId:
+			typeof data.repeat_series_id === "string" && data.repeat_series_id.trim()
+				? data.repeat_series_id.trim()
+				: null,
 		customFields: readCustomFields(data.custom_fields),
 	};
 }
@@ -271,6 +284,17 @@ export function buildTaskMarkdown(draft: TaskDraft, hoursPerManday: number): str
 	}
 	// Intentionally omit / strip legacy `urgent` on every write.
 	delete frontmatter.urgent;
+	const repeatYaml = serialiseTaskRepeat(draft.repeat);
+	if (repeatYaml && draft.parentId == null) {
+		frontmatter.repeat = repeatYaml;
+	} else {
+		delete frontmatter.repeat;
+	}
+	if (draft.repeatSeriesId?.trim()) {
+		frontmatter.repeat_series_id = draft.repeatSeriesId.trim();
+	} else {
+		delete frontmatter.repeat_series_id;
+	}
 	if (draft.stageId) frontmatter.stage_id = draft.stageId;
 	if (draft.stageSequence != null) frontmatter.stage_sequence = draft.stageSequence;
 	if (draft.workPackageId) frontmatter.work_package_id = draft.workPackageId;

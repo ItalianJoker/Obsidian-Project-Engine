@@ -34,6 +34,8 @@ function stubTask(partial: Partial<Task> & Pick<Task, "id">): Task {
 		isStageBoundary: false,
 		filePath: `${partial.id}.md`,
 		workTags: [],
+		repeat: null,
+		repeatSeriesId: null,
 		customFields: {},
 		...partial,
 	};

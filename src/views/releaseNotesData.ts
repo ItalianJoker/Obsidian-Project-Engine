@@ -7,6 +7,12 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.14
+
+### Added
+
+- **Optional recurrence** — root-only \`repeat\` (day/week/month); on complete spawns next note; no Auto-schedule on clones; missing \`repeat\` = no-op.
+
 ## 1.4.13
 
 ### Added
