@@ -1,5 +1,21 @@
 # Release notes — Projects Engine
 
+## 1.4.21 — Final task-surface visual parity
+
+**EN:** Final visual parity pass between **Project Tasks** and **Global Dashboard Tasks**. Global now uses the same shared workspace wrapper/chrome path and no longer applies Global-only visual overrides that caused border/chrome and spacing drift. UI-only patch; no behavior or schema changes. Does not overwrite v1.4.20.
+
+### Fixed
+
+- **Shared wrapper/chrome classes** — Global task surface now follows the same shared wrapper/chrome structure as project task surfaces.
+- **Spacing parity** — search/filter/table spacing now relies on shared chrome/table spacing rules (no Global-specific overrides).
+- **Override cleanup** — removed Global-only visual overrides that created extra container/chrome divergence.
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+
+---
+
 ## 1.4.20 — Global Quick Add + shared task chrome parity
 
 **EN:** Quick Add is now available in both **Today** and **All** scopes on Global Dashboard. Task/card/chrome visual parity is normalized across Dashboard task surfaces, Global Dashboard, and single-project task views by reusing shared task-surface classes and reducing local overrides. Vault-safe additive UI patch; no schema changes. Does not overwrite v1.4.19.
