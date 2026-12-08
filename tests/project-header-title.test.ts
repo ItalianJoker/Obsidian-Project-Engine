@@ -8,6 +8,7 @@ import {
 } from "../src/models/types";
 import {
 	formatProjectHeaderTitle,
+	formatTaskContextLabel,
 	normalizeProjectHeaderFields,
 	PROJECT_HEADER_SEPARATOR,
 } from "../src/services/projectHeaderTitle";
@@ -99,5 +100,26 @@ describe("formatProjectHeaderTitle", () => {
 				DEFAULT_PROJECT_HEADER_FIELDS,
 			),
 		).toBe(["X", "PRJ-1", "Project"].join(PROJECT_HEADER_SEPARATOR));
+	});
+});
+
+describe("formatTaskContextLabel", () => {
+	it("joins client and project with the shared separator", () => {
+		expect(
+			formatTaskContextLabel({ name: "Alpha Rollout", customer: "[[Acme Corp|Acme]]" }),
+		).toBe(["Acme", "Alpha Rollout"].join(PROJECT_HEADER_SEPARATOR));
+	});
+
+	it("omits missing or blank client without crashing", () => {
+		expect(formatTaskContextLabel({ name: "Solo", customer: "" })).toBe("Solo");
+		expect(formatTaskContextLabel({ name: "Solo" })).toBe("Solo");
+		expect(formatTaskContextLabel({ name: "Solo", customer: "   " })).toBe("Solo");
+	});
+
+	it("falls back to Project when name is blank", () => {
+		expect(formatTaskContextLabel({ name: "  ", customer: "[[Acme]]" })).toBe(
+			["Acme", "Project"].join(PROJECT_HEADER_SEPARATOR),
+		);
+		expect(formatTaskContextLabel({ name: "" })).toBe("Project");
 	});
 });

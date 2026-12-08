@@ -51,6 +51,7 @@ import {
 import { markCompletedConfirmMessage } from "../../services/taskStatusUi";
 import { taskHasAllWorkTags } from "../../services/taskWorkTags";
 import { mountInlineDateTime } from "../dateTimeInputs";
+import { formatTaskContextLabel } from "../../services/projectHeaderTitle";
 import { findProjectRow, type ProjectRow } from "../projectRows";
 import { EntitySuggest } from "../suggest";
 import type { SubView } from "../SubView";
@@ -374,25 +375,32 @@ export class TableSubView implements SubView {
 			treeInner.createSpan({ cls: "pe-task-chevron-spacer" });
 		}
 
+		/* Two-line identity: Client - Project, then task title (all table surfaces). */
+		const identity = treeInner.createDiv({ cls: "pe-task-identity" });
+		const contextLabel = formatTaskContextLabel(project);
 		if (this.props.showProjectBadge) {
-			const badgeWrap = treeInner.createSpan({ cls: "pe-task-project-badge-wrap" });
 			/* No pe-touch-target — keeps underline text chrome (not a 44px chip fill). */
-			const link = badgeWrap.createEl("button", {
-				cls: "pe-project-link",
+			const link = identity.createEl("button", {
+				cls: "pe-project-link pe-task-context-line",
 				attr: {
 					type: "button",
 					title: `Open project ${project.name}`,
-					"aria-label": `Open project ${project.name}`,
+					"aria-label": `Open project ${contextLabel}`,
 				},
 			});
-			link.textContent = project.name;
+			link.textContent = contextLabel;
 			link.addEventListener("click", (event) => {
 				event.stopPropagation();
 				void plugin.router.openOverview(project.file.path);
 			});
+		} else {
+			identity.createDiv({
+				text: contextLabel,
+				cls: "pe-task-context-line",
+			});
 		}
 
-		mountTaskTitleControls(treeInner, {
+		mountTaskTitleControls(identity, {
 			plugin,
 			project,
 			task,

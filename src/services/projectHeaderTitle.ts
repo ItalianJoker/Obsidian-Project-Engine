@@ -92,6 +92,27 @@ export function formatProjectHeaderTitle(
 	return parts.join(PROJECT_HEADER_SEPARATOR);
 }
 
+/**
+ * Task-row context line: `Client - Project` (or project only when client missing).
+ *
+ * Safe for missing/blank customer wikilinks — never throws. Used by shared table
+ * rows (Global / Workspace / Overview) and cross-project cards.
+ *
+ * @example
+ * formatTaskContextLabel({ name: "Alpha", customer: "[[Acme]]" }) → `"Acme - Alpha"`
+ * formatTaskContextLabel({ name: "Alpha", customer: "" }) → `"Alpha"`
+ */
+export function formatTaskContextLabel(
+	project: Pick<ProjectHeaderSource, "name" | "customer">,
+): string {
+	const projectName = (project.name ?? "").trim() || "Project";
+	const customer = displayLink(project.customer);
+	if (!customer) {
+		return projectName;
+	}
+	return `${customer}${PROJECT_HEADER_SEPARATOR}${projectName}`;
+}
+
 function displayLink(value: string | undefined | null): string {
 	if (typeof value !== "string") return "";
 	const trimmed = value.trim();

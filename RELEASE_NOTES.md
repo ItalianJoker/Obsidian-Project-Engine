@@ -1,5 +1,21 @@
 # Release notes — Projects Engine
 
+## 1.4.23 — Task row context + Project filter inset
+
+**EN:** Shared task table rows now show **two lines**: `Client - Project` then the task title (project-only when client is missing). Global Quick Add **Project** select keeps the same left inset as Search / filters after the chrome separator, with matching top spacing. Vault-safe UI/CSS only; no schema rewrites. Does not overwrite v1.4.22.
+
+### Fixed
+
+- **Task row identity** — line 1 `Client - Project` (safe omit when client blank), line 2 task title; Global / Workspace / Overview table surfaces share the layout.
+- **Cross-project cards** — Board / Eisenhower / Planner project links use the same `Client - Project` label.
+- **Project filter inset** — Quick Add Project select aligns with chrome Search/filter horizontal inset (`--pe-chrome-inset-x: 16px`) and search-row top rhythm after the separator.
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+
+---
+
 ## 1.4.22 — Exact Global ↔ Project Quick Add / title parity
 
 **EN:** Fixes the remaining visual drift Luca flagged after 1.4.20/21: Global Dashboard Quick Add now keeps **`[input] [Add]` on one horizontal flex row** (same as project Overview Tasks), and task title cells no longer pick up chip/card fills around the name. Root cause: `.pe-quick-add` was applied on `.pe-quick-add-mount`, so `display: block` on `.is-visible` beat flex and stacked Add under the field. Shared `mountQuickAddBar` now always builds an inner `.pe-quick-add` + `.pe-quick-add-main` nowrap row. UI-only; no schema changes. Does not overwrite v1.4.21.
