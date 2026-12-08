@@ -1800,18 +1800,24 @@ button.pe-dashboard-project-name:active,
 
 .pe-dashboard .pe-toolbar,
 .pe-dashboard-toolbar {
+	display: flex;
+	/* Force row 1 = title, row 2 = controls (never beside title). */
+	flex-direction: column;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	justify-content: flex-start;
 	padding-left: 0;
 	padding-right: 0;
 	margin-inline: 0;
-	flex-direction: column;
-	align-items: stretch;
 	gap: 10px;
 }
 
 .pe-dashboard-toolbar-title {
+	display: block;
 	flex: 0 0 auto;
 	width: 100%;
 	min-width: 0;
+	max-width: 100%;
 }
 
 .pe-dashboard-toolbar-title .pe-toolbar-title,
@@ -1823,25 +1829,15 @@ button.pe-dashboard-project-name:active,
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
+	justify-content: flex-start;
 	gap: 8px;
+	flex: 0 0 auto;
 	width: 100%;
 	min-width: 0;
+	max-width: 100%;
 	/* Match Projects title text inset (.pe-dashboard-title padding-left: 12px). */
 	padding-left: 12px;
 	box-sizing: border-box;
-}
-
-.pe-dashboard-toolbar-controls .pe-toolbar-filters {
-	flex: 1 1 220px;
-	min-width: 0;
-	justify-content: flex-start;
-}
-
-.pe-dashboard-toolbar-controls .pe-toolbar-right {
-	flex: 1 1 auto;
-	margin-left: 0;
-	justify-content: flex-start;
-	min-width: 0;
 }
 
 .pe-dashboard-toolbar-controls .pe-toolbar-search {
@@ -1856,12 +1852,13 @@ button.pe-dashboard-project-name:active,
 	max-width: 100%;
 }
 
-/* Keep Today / Planner / Global Dashboard visible; wrap instead of hiding. */
-.pe-dashboard .pe-toolbar-right .pe-secondary,
-.pe-dashboard .pe-toolbar-right .pe-primary {
+/* Keep Today / Planner / Global Dashboard / New project visible; wrap among controls. */
+.pe-dashboard-toolbar-controls .pe-secondary,
+.pe-dashboard-toolbar-controls .pe-primary {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	flex: 0 1 auto;
 }
 
 .pe-dashboard .pe-content {
@@ -1946,20 +1943,16 @@ button.pe-dashboard-project-name:active,
 		display: none;
 	}
 
-	.pe-dashboard .pe-toolbar-right .pe-secondary,
-	.pe-dashboard-toolbar .pe-toolbar-right .pe-secondary {
+	.pe-dashboard-toolbar-controls .pe-secondary,
+	.pe-dashboard-toolbar-controls .pe-primary {
 		display: inline-flex;
 	}
 
-	.pe-dashboard-toolbar-controls {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.pe-dashboard-toolbar-controls .pe-toolbar-filters,
-	.pe-dashboard-toolbar-controls .pe-toolbar-right {
-		flex: 1 1 auto;
-		width: 100%;
+	.pe-dashboard-toolbar-controls .pe-toolbar-search,
+	.pe-dashboard-toolbar-controls .pe-toolbar-filter {
+		flex: 1 1 100%;
+		min-width: 0;
+		max-width: 100%;
 	}
 
 	.pe-metric-strip {

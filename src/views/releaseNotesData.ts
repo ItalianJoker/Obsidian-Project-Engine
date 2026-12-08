@@ -7,6 +7,12 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.18
+
+### Fixed
+
+- **Projects toolbar** — forced two rows: title alone, then Search / filters / actions wrapping below; Search stays left-aligned with the title.
+
 ## 1.4.17
 
 ### Added

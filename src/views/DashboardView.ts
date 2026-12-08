@@ -221,13 +221,12 @@ export class DashboardView extends ItemView {
 		bar.empty();
 		bar.addClass("pe-dashboard-toolbar");
 
-		/* Title on its own row; filters/actions wrap below (mobile-friendly). */
-		const titleRow = bar.createDiv({ cls: "pe-toolbar-left pe-dashboard-toolbar-title" });
+		/* Forced two-row toolbar: title alone, then filters + actions wrapping below. */
+		const titleRow = bar.createDiv({ cls: "pe-dashboard-toolbar-title" });
 		titleRow.createEl("h2", { text: "Projects", cls: "pe-toolbar-title pe-dashboard-title" });
 
 		const controls = bar.createDiv({ cls: "pe-dashboard-toolbar-controls" });
-		const center = controls.createDiv({ cls: "pe-toolbar-center pe-toolbar-filters" });
-		const search = center.createEl("input", {
+		const search = controls.createEl("input", {
 			cls: "pe-toolbar-search pe-touch-target",
 			attr: {
 				type: "search",
@@ -253,7 +252,7 @@ export class DashboardView extends ItemView {
 			this.renderArchivedSection();
 		});
 
-		const gov = center.createEl("select", {
+		const gov = controls.createEl("select", {
 			cls: "pe-input pe-touch-target pe-toolbar-filter",
 			attr: { "aria-label": "Filter by governance" },
 		});
@@ -271,7 +270,7 @@ export class DashboardView extends ItemView {
 		});
 
 		const customers = uniqueCustomers(this.projects);
-		const cust = center.createEl("select", {
+		const cust = controls.createEl("select", {
 			cls: "pe-input pe-touch-target pe-toolbar-filter",
 			attr: { "aria-label": "Filter by customer" },
 		});
@@ -285,17 +284,16 @@ export class DashboardView extends ItemView {
 			this.render();
 		});
 
-		const right = controls.createDiv({ cls: "pe-toolbar-right" });
-		this.toolButton(right, "Today", false, () => {
+		this.toolButton(controls, "Today", false, () => {
 			void activateGlobalDashboardView(this.plugin, { listScope: "today" });
 		});
-		this.toolButton(right, "Planner", false, () => {
+		this.toolButton(controls, "Planner", false, () => {
 			void this.plugin.router.openPlanner();
 		});
-		this.toolButton(right, "Global Dashboard", false, () => {
+		this.toolButton(controls, "Global Dashboard", false, () => {
 			void activateGlobalDashboardView(this.plugin);
 		});
-		this.toolButton(right, "+ new project", true, () => this.plugin.openCreationModal());
+		this.toolButton(controls, "+ new project", true, () => this.plugin.openCreationModal());
 	}
 
 	private toolButton(
