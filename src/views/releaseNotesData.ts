@@ -7,6 +7,13 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.16
+
+### Fixed
+
+- **Planner overflow** — day columns wrap via CSS grid \`auto-fit\` / \`minmax\` (≈2 rows on narrow screens); titles / capacity / cards truncate or line-clamp. CSS-only.
+- **Projects toolbar** — title on top; filters/actions wrap below; Manage Entities chips wrap on narrow screens.
+
 ## 1.4.15
 
 ### Added
