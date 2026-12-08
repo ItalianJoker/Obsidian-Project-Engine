@@ -60,6 +60,15 @@ import { openTaskEditorForActiveProject } from "./views/TaskEditor";
 import { normalizeTemplatesFolder } from "./services/noteTemplates";
 import { normaliseLogicalDayStartHour } from "./services/taskToday";
 import {
+	appendTaskTimeLog,
+	buildTrackingTimeLog,
+	EMPTY_TRACKING_SESSION,
+	isTrackingActive,
+	normaliseTrackingSession,
+	quickLogMinutes,
+	type TrackingSession,
+} from "./services/taskTracking";
+import {
 	normaliseReminderMinutesBefore,
 	REMINDER_POLL_INTERVAL_MS,
 	runTaskReminderTick,
@@ -152,6 +161,21 @@ export default class ProjectsEnginePlugin extends Plugin {
 			name: "Open Today",
 			callback: () => {
 				void activateGlobalDashboardView(this, { listScope: "today" });
+			},
+		});
+
+		this.addCommand({
+			id: "stop-task-tracking",
+			name: "Stop task time tracking",
+			checkCallback: (checking) => {
+				const active = isTrackingActive(this.getTrackingSession());
+				if (checking) {
+					return active;
+				}
+				if (active) {
+					void this.stopTracking();
+				}
+				return active;
 			},
 		});
 
@@ -313,6 +337,7 @@ export default class ProjectsEnginePlugin extends Plugin {
 
 		// Scheduled-task reminders — poll via registerInterval (cleared on unload).
 		this.app.workspace.onLayoutReady(() => {
+			void this.validateTrackingSessionOnLoad();
 			void runTaskReminderTick({
 				app: this.app,
 				settings: this.settings,
@@ -458,6 +483,16 @@ export default class ProjectsEnginePlugin extends Plugin {
 			this.settings.logicalDayStartHour,
 			0,
 		);
+		const tracking = normaliseTrackingSession({
+			trackingTaskId: this.settings.trackingTaskId,
+			trackingStartedAt: this.settings.trackingStartedAt,
+			trackingFilePath: this.settings.trackingFilePath,
+			trackingTaskTitle: this.settings.trackingTaskTitle,
+		});
+		this.settings.trackingTaskId = tracking.trackingTaskId;
+		this.settings.trackingStartedAt = tracking.trackingStartedAt;
+		this.settings.trackingFilePath = tracking.trackingFilePath;
+		this.settings.trackingTaskTitle = tracking.trackingTaskTitle;
 		this.settings.reminderFiredKeys = Array.isArray(this.settings.reminderFiredKeys)
 			? this.settings.reminderFiredKeys.filter(
 					(key): key is string => typeof key === "string" && key.length > 0,
@@ -526,6 +561,166 @@ export default class ProjectsEnginePlugin extends Plugin {
 			this.settings.projectHeaderFields,
 		);
 		await this.saveData(this.settings);
+	}
+
+	/** Current live-timer session from Settings (data.json). */
+	public getTrackingSession(): TrackingSession {
+		return {
+			trackingTaskId: this.settings.trackingTaskId,
+			trackingStartedAt: this.settings.trackingStartedAt,
+			trackingFilePath: this.settings.trackingFilePath,
+			trackingTaskTitle: this.settings.trackingTaskTitle,
+		};
+	}
+
+	/** True when the live timer is running (optionally for a specific task). */
+	public isTrackingTask(taskId?: string): boolean {
+		const session = this.getTrackingSession();
+		if (!isTrackingActive(session)) {
+			return false;
+		}
+		if (taskId) {
+			return session.trackingTaskId === taskId;
+		}
+		return true;
+	}
+
+	/**
+	 * Start live tracking for a task. One active timer only — stops the previous
+	 * session first (writes its `time_logs` when long enough).
+	 */
+	public async startTracking(task: {
+		id: string;
+		title: string;
+		filePath: string;
+	}): Promise<void> {
+		if (this.isTrackingTask(task.id)) {
+			new Notice("Already tracking this task");
+			return;
+		}
+		if (isTrackingActive(this.getTrackingSession())) {
+			await this.stopTracking({ silent: true });
+		}
+		const file = this.app.vault.getAbstractFileByPath(task.filePath);
+		if (!(file instanceof TFile)) {
+			new Notice("Task note not found");
+			return;
+		}
+		this.settings.trackingTaskId = task.id;
+		this.settings.trackingStartedAt = new Date().toISOString();
+		this.settings.trackingFilePath = task.filePath;
+		this.settings.trackingTaskTitle = task.title.trim() || task.id;
+		await this.saveSettings();
+		new Notice(`Tracking “${this.settings.trackingTaskTitle}”`);
+		this.refreshOpenViews();
+	}
+
+	/**
+	 * Stop the live timer and append a `time_logs` row when duration ≥ 1 minute.
+	 */
+	public async stopTracking(options?: { silent?: boolean }): Promise<void> {
+		const session = this.getTrackingSession();
+		if (!isTrackingActive(session)) {
+			if (!options?.silent) {
+				new Notice("No active timer");
+			}
+			return;
+		}
+		const file = this.app.vault.getAbstractFileByPath(session.trackingFilePath);
+		const log = buildTrackingTimeLog({
+			startedAtIso: session.trackingStartedAt,
+		});
+		Object.assign(this.settings, EMPTY_TRACKING_SESSION);
+		await this.saveSettings();
+
+		if (!(file instanceof TFile)) {
+			new Notice("Tracking stopped — task note missing; time not saved");
+			this.refreshOpenViews();
+			return;
+		}
+		if (!log) {
+			if (!options?.silent) {
+				new Notice("Tracking stopped — session shorter than 1 minute (not saved)");
+			}
+			this.refreshOpenViews();
+			return;
+		}
+		try {
+			await appendTaskTimeLog(
+				this.app.vault,
+				file,
+				log,
+				this.settings.hoursPerManday,
+			);
+			if (!options?.silent) {
+				new Notice(`Logged ${log.duration} h on “${session.trackingTaskTitle || session.trackingTaskId}”`);
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Could not save time log: ${message}`);
+		}
+		this.refreshOpenViews();
+	}
+
+	/** Clear the live timer without writing a time log. */
+	public async discardTracking(): Promise<void> {
+		if (!isTrackingActive(this.getTrackingSession())) {
+			new Notice("No active timer");
+			return;
+		}
+		Object.assign(this.settings, EMPTY_TRACKING_SESSION);
+		await this.saveSettings();
+		new Notice("Tracking discarded");
+		this.refreshOpenViews();
+	}
+
+	/**
+	 * Quick +N minutes on a task without starting the live timer.
+	 */
+	public async quickLogTaskMinutes(
+		task: { filePath: string; title?: string; id?: string },
+		minutes: number,
+	): Promise<void> {
+		const file = this.app.vault.getAbstractFileByPath(task.filePath);
+		if (!(file instanceof TFile)) {
+			new Notice("Task note not found");
+			return;
+		}
+		try {
+			const log = await quickLogMinutes(
+				this.app.vault,
+				file,
+				minutes,
+				this.settings.hoursPerManday,
+			);
+			new Notice(
+				`Logged +${minutes}m (${log.duration} h) on “${task.title?.trim() || task.id || "task"}”`,
+			);
+			this.refreshOpenViews();
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Could not quick log: ${message}`);
+		}
+	}
+
+	/**
+	 * After reload: resume banner if the note still exists; otherwise discard with Notice.
+	 */
+	private async validateTrackingSessionOnLoad(): Promise<void> {
+		const session = this.getTrackingSession();
+		if (!isTrackingActive(session)) {
+			return;
+		}
+		const file = this.app.vault.getAbstractFileByPath(session.trackingFilePath);
+		if (!(file instanceof TFile)) {
+			Object.assign(this.settings, EMPTY_TRACKING_SESSION);
+			await this.saveSettings();
+			new Notice("Previous tracking session discarded — task note missing");
+			return;
+		}
+		new Notice(
+			`Resumed tracking “${session.trackingTaskTitle || session.trackingTaskId}” (use Stop to save)`,
+		);
 	}
 
 	/**

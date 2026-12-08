@@ -35,6 +35,11 @@ import {
 } from "../ui/GlobalDashboardChrome";
 import { ProjectPickerModal } from "../ui/ProjectPickerModal";
 import { mountQuickAddBar } from "../ui/QuickAddBar";
+import {
+	clearTrackingBanner,
+	mountTrackingBanner,
+} from "../ui/TrackingBanner";
+import { isTrackingActive } from "../services/taskTracking";
 import { loadActiveProjectRows, type ProjectRow } from "./projectRows";
 import { openTaskEditor } from "./TaskEditor";
 import type { SubView } from "./SubView";
@@ -79,6 +84,7 @@ export class GlobalDashboardView extends ItemView {
 	private showFilterPanel = false;
 	private reloadTimer: number | null = null;
 	private chromeEl!: HTMLElement;
+	private trackingEl!: HTMLElement;
 	private quickAddEl!: HTMLElement;
 	private filterEl!: HTMLElement;
 	private bodyEl!: HTMLElement;
@@ -119,6 +125,7 @@ export class GlobalDashboardView extends ItemView {
 		await super.setState(state, result as import("obsidian").ViewStateResult);
 		if (this.chromeEl) {
 			this.renderChrome();
+			this.renderTrackingBanner();
 			this.renderQuickAdd();
 			this.renderCurrentView();
 			this.leaf.view.app.workspace.requestSaveLayout();
@@ -131,6 +138,7 @@ export class GlobalDashboardView extends ItemView {
 	public setListScope(scope: GlobalDashboardListScope): void {
 		if (this.listScope === scope) {
 			this.renderChrome();
+			this.renderTrackingBanner();
 			this.renderQuickAdd();
 			this.renderCurrentView();
 			return;
@@ -142,6 +150,7 @@ export class GlobalDashboardView extends ItemView {
 		}
 		this.app.workspace.requestSaveLayout();
 		this.renderChrome();
+		this.renderTrackingBanner();
 		this.renderQuickAdd();
 		this.renderCurrentView();
 	}
@@ -153,6 +162,7 @@ export class GlobalDashboardView extends ItemView {
 		root.addClass("pe-root");
 		root.addClass("pe-global-dashboard");
 		this.chromeEl = root.createDiv({ cls: "pe-chrome-mount" });
+		this.trackingEl = root.createDiv({ cls: "pe-tracking-banner-mount" });
 		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
@@ -164,6 +174,9 @@ export class GlobalDashboardView extends ItemView {
 		if (this.reloadTimer !== null) {
 			window.clearTimeout(this.reloadTimer);
 			this.reloadTimer = null;
+		}
+		if (this.trackingEl) {
+			clearTrackingBanner(this.trackingEl);
 		}
 		this.subview?.destroy?.();
 		this.subview = null;
@@ -212,8 +225,31 @@ export class GlobalDashboardView extends ItemView {
 			this.quickAddProjectId = this.projects[0]!.id;
 		}
 		this.renderChrome();
+		this.renderTrackingBanner();
 		this.renderQuickAdd();
 		this.renderCurrentView();
+	}
+
+	private renderTrackingBanner(): void {
+		if (!this.trackingEl) {
+			return;
+		}
+		const session = this.plugin.getTrackingSession();
+		if (!isTrackingActive(session)) {
+			clearTrackingBanner(this.trackingEl);
+			return;
+		}
+		mountTrackingBanner({
+			container: this.trackingEl,
+			taskTitle: session.trackingTaskTitle || session.trackingTaskId,
+			startedAtIso: session.trackingStartedAt,
+			onStop: () => {
+				void this.plugin.stopTracking();
+			},
+			onDiscard: () => {
+				void this.plugin.discardTracking();
+			},
+		});
 	}
 
 	private logicalToday(): string {

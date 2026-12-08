@@ -7,6 +7,13 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.12
+
+### Added
+
+- **Live Start/Stop** — table / Task Editor / banner; Stop appends \`time_logs\` (≥1 minute). Session in \`data.json\`; one timer; survives reload.
+- **Quick +15m / +30m** — without live timer. Manual time-log editor unchanged.
+
 ## 1.4.11
 
 ### Added

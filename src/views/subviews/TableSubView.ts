@@ -92,6 +92,11 @@ export interface TableSubViewProps {
 	 * Additive UX — safe on Global Dashboard and project tables.
 	 */
 	showScheduleActions?: boolean;
+	/**
+	 * Show Start/Stop tracking + quick +15m (default true).
+	 * Writes existing `time_logs` only via plugin helpers.
+	 */
+	showTrackActions?: boolean;
 	/** Override “+ New task” (Global Dashboard opens a project picker). */
 	onNewTask?: () => void;
 	/**
@@ -598,6 +603,45 @@ export class TableSubView implements SubView {
 			tomorrowBtn.addEventListener("click", (event) => {
 				event.stopPropagation();
 				void this.moveTaskSchedule(task, "tomorrow");
+			});
+		}
+		if (this.props.showTrackActions !== false) {
+			const tracking = plugin.isTrackingTask(task.id);
+			const trackBtn = actionsTd.createEl("button", {
+				cls: `pe-task-row-track pe-link-button pe-touch-target${tracking ? " is-active" : ""}`,
+				attr: {
+					type: "button",
+					title: tracking ? "Stop tracking" : "Start tracking",
+					"aria-label": tracking
+						? `Stop tracking ${task.title || task.id}`
+						: `Start tracking ${task.title || task.id}`,
+				},
+			});
+			setIcon(trackBtn, tracking ? "square" : "play");
+			trackBtn.addEventListener("click", (event) => {
+				event.stopPropagation();
+				if (tracking) {
+					void plugin.stopTracking();
+				} else {
+					void plugin.startTracking({
+						id: task.id,
+						title: task.title,
+						filePath: task.filePath,
+					});
+				}
+			});
+			const quick15 = actionsTd.createEl("button", {
+				cls: "pe-task-row-track pe-link-button pe-touch-target",
+				attr: {
+					type: "button",
+					title: "Log +15 minutes",
+					"aria-label": `Log 15 minutes on ${task.title || task.id}`,
+				},
+			});
+			quick15.setText("+15");
+			quick15.addEventListener("click", (event) => {
+				event.stopPropagation();
+				void plugin.quickLogTaskMinutes(task, 15);
 			});
 		}
 		const delBtn = actionsTd.createEl("button", {
