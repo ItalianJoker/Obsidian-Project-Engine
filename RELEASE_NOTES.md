@@ -1,5 +1,22 @@
 # Release notes — Projects Engine
 
+## 1.4.19 — Dashboard Add/Search pairing + Overview Quick Add
+
+**EN:** Projects dashboard keeps **Add** beside **Search projects…** in the same controls row, with extra top spacing from the separator and responsive wrapping for the rest of controls. Project Overview now includes **Quick Add** inside the **Tasks** section. Vault-safe additive UI patch; no schema changes. Does not overwrite v1.4.18.
+
+### Fixed
+
+- **Dashboard controls row** — **Add** is grouped with Search so it stays beside Search (same row), while filters/actions still wrap safely.
+- **Controls spacing** — added extra top margin above the controls row for clearer separation.
+- **Overview Tasks Quick Add** — added in-body Quick Add bar under the Tasks heading (same safe task-creation path used in Workspace).
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.18 — Projects toolbar forced two-row layout
 
 **EN:** Projects homepage toolbar always uses two rows: **Projects** title alone on row 1; Search / governance / customer filters and Today / Planner / Global Dashboard / New project on row 2 (wrap among themselves). Search stays left-aligned with the title. CSS/markup only; no vault/schema changes. Does not overwrite v1.4.17.

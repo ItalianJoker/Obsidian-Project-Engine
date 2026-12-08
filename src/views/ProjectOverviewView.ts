@@ -55,6 +55,7 @@ import {
 	notifyProjectDeleted,
 } from "../services/projectDelete";
 import { containingProjectFolder } from "../services/projectPaths";
+import { createQuickAddTask } from "../services/quickAddTask";
 import {
 	OPERATIONAL_REGISTERS,
 	countRegisterEntries,
@@ -87,6 +88,7 @@ import { CreateProjectDocumentModal } from "../ui/CreateProjectDocumentModal";
 import { EmptyState } from "../ui/EmptyState";
 import { renderProjectChrome } from "../ui/ProjectChrome";
 import { renderProjectDocumentsTree } from "../ui/ProjectDocumentsTree";
+import { mountQuickAddBar } from "../ui/QuickAddBar";
 import { captureSearchCaret, restoreSearchCaret } from "../ui/searchCaret";
 import { mountHideCompletedChip } from "../ui/taskFilterChips";
 import { TextPromptModal } from "../ui/TextPromptModal";
@@ -147,6 +149,7 @@ export class ProjectOverviewView extends ItemView {
 	private tasksSectionEl!: HTMLElement;
 	/** Mount for Dashboard search / All / Filter (not in chrome). */
 	private taskSearchEl!: HTMLElement;
+	private taskQuickAddEl!: HTMLElement;
 	private tableEl!: HTMLElement;
 	/** File-based documents tree (Documents /, Initiation /, … — not Tasks /). */
 	private docsEl!: HTMLElement;
@@ -253,11 +256,12 @@ export class ProjectOverviewView extends ItemView {
 		this.statusEl = root.createDiv({ cls: "pe-overview-status" });
 		// 4. Task summary / metrics
 		this.metricsEl = root.createDiv({ cls: "pe-overview-summary pe-overview-metrics" });
-		// 5. Task search + optional filter hint + task list
+		// 5. Task heading + quick add + search + optional filter hint + task list
 		this.tasksSectionEl = root.createDiv({ cls: "pe-overview-tasks" });
+		this.tasksSectionEl.createEl("h3", { text: "Tasks", cls: "pe-section-title" });
+		this.taskQuickAddEl = this.tasksSectionEl.createDiv({ cls: "pe-overview-task-quick-add" });
 		this.taskSearchEl = this.tasksSectionEl.createDiv({ cls: "pe-overview-task-search" });
 		this.filterEl = this.tasksSectionEl.createDiv({ cls: "pe-chrome-filter-panel" });
-		this.tasksSectionEl.createEl("h3", { text: "Tasks", cls: "pe-section-title" });
 		this.tableEl = this.tasksSectionEl.createDiv({ cls: "pe-overview-table" });
 		// 6–9. Documents → Linked Entities → ITSM → Actions
 		this.docsEl = root.createDiv({ cls: "pe-overview-docs" });
@@ -414,6 +418,7 @@ export class ProjectOverviewView extends ItemView {
 		this.renderRegisters(project);
 		this.renderStatus(project);
 		this.renderMetrics(project);
+		this.renderTaskQuickAdd();
 		this.renderTaskSearch(filterActive);
 		this.renderTable();
 		this.renderDocuments(project);
@@ -596,6 +601,39 @@ export class ProjectOverviewView extends ItemView {
 		this.metric(metrics, "Logged", formatHoursAndGiornate(loggedHours, hoursPer));
 		this.metric(metrics, "Remaining", formatHoursAndGiornate(remainingHours, hoursPer));
 		this.metric(metrics, "Est. tasks", formatHours(estimateHours));
+	}
+
+	/**
+	 * In-body Quick Add for the Tasks section (Dashboard / Overview).
+	 */
+	private renderTaskQuickAdd(): void {
+		const mount = this.taskQuickAddEl;
+		mount.empty();
+		const project = this.project;
+		if (!project) {
+			return;
+		}
+		mountQuickAddBar({
+			container: mount,
+			placeholder: "Quick add task… (#tag optional)",
+			onSubmit: async (title) => {
+				try {
+					await createQuickAddTask({
+						app: this.app,
+						settings: this.plugin.settings,
+						project,
+						title,
+						scheduleDay: null,
+					});
+					new Notice(`Added “${title.trim()}”`);
+					await this.refresh();
+					this.plugin.refreshOpenViews();
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					new Notice(`Could not add task: ${message}`);
+				}
+			},
+		});
 	}
 
 	/**

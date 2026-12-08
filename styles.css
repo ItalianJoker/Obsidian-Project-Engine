@@ -1381,6 +1381,10 @@
 	margin: 0;
 }
 
+.pe-overview-task-quick-add {
+	margin: 0 0 10px;
+}
+
 .pe-metric-strip {
 	display: flex;
 	flex-wrap: wrap;
@@ -1835,13 +1839,23 @@ button.pe-dashboard-project-name:active,
 	width: 100%;
 	min-width: 0;
 	max-width: 100%;
+	margin-top: 6px;
 	/* Match Projects title text inset (.pe-dashboard-title padding-left: 12px). */
 	padding-left: 12px;
 	box-sizing: border-box;
 }
 
+.pe-dashboard-toolbar-search-actions {
+	display: flex;
+	flex: 1 1 260px;
+	min-width: min(100%, 260px);
+	max-width: 100%;
+	align-items: center;
+	gap: 8px;
+}
+
 .pe-dashboard-toolbar-controls .pe-toolbar-search {
-	flex: 1 1 160px;
+	flex: 1 1 auto;
 	min-width: 120px;
 	max-width: 100%;
 }
@@ -1859,6 +1873,11 @@ button.pe-dashboard-project-name:active,
 	align-items: center;
 	justify-content: center;
 	flex: 0 1 auto;
+}
+
+.pe-dashboard-toolbar-search-actions .pe-primary {
+	flex: 0 0 auto;
+	white-space: nowrap;
 }
 
 .pe-dashboard .pe-content {
@@ -1953,6 +1972,16 @@ button.pe-dashboard-project-name:active,
 		flex: 1 1 100%;
 		min-width: 0;
 		max-width: 100%;
+	}
+
+	.pe-dashboard-toolbar-search-actions {
+		flex: 1 1 100%;
+		min-width: 0;
+	}
+
+	.pe-dashboard-toolbar-search-actions .pe-toolbar-search {
+		flex: 1 1 auto;
+		min-width: 0;
 	}
 
 	.pe-metric-strip {

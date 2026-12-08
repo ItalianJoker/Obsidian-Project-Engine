@@ -226,7 +226,8 @@ export class DashboardView extends ItemView {
 		titleRow.createEl("h2", { text: "Projects", cls: "pe-toolbar-title pe-dashboard-title" });
 
 		const controls = bar.createDiv({ cls: "pe-dashboard-toolbar-controls" });
-		const search = controls.createEl("input", {
+		const searchActions = controls.createDiv({ cls: "pe-dashboard-toolbar-search-actions" });
+		const search = searchActions.createEl("input", {
 			cls: "pe-toolbar-search pe-touch-target",
 			attr: {
 				type: "search",
@@ -284,6 +285,7 @@ export class DashboardView extends ItemView {
 			this.render();
 		});
 
+		this.toolButton(searchActions, "Add", true, () => this.plugin.openCreationModal());
 		this.toolButton(controls, "Today", false, () => {
 			void activateGlobalDashboardView(this.plugin, { listScope: "today" });
 		});
@@ -293,7 +295,6 @@ export class DashboardView extends ItemView {
 		this.toolButton(controls, "Global Dashboard", false, () => {
 			void activateGlobalDashboardView(this.plugin);
 		});
-		this.toolButton(controls, "+ new project", true, () => this.plugin.openCreationModal());
 	}
 
 	private toolButton(

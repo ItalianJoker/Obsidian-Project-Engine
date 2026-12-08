@@ -7,6 +7,14 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.19
+
+### Fixed
+
+- **Projects toolbar** — keeps **Add** beside Search in the controls row; filters/actions still wrap responsively below the title row.
+- **Projects toolbar spacing** — extra top margin above controls for clearer separation from the title/separator.
+- **Overview Tasks** — Quick Add bar is now available inside the Tasks section.
+
 ## 1.4.18
 
 ### Fixed
