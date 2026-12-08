@@ -7,6 +7,14 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.20
+
+### Fixed
+
+- **Global Dashboard Quick Add** — available in both Today and All scopes.
+- **Shared task chrome parity** — task surfaces now use a shared class path across Overview, Workspace, and Global Dashboard.
+- **Global visual mismatch** — removed local overrides and aligned card chrome with single-project task views.
+
 ## 1.4.19
 
 ### Fixed

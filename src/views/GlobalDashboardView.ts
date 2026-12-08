@@ -168,6 +168,7 @@ export class GlobalDashboardView extends ItemView {
 		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
+		this.bodyEl.addClass("pe-shared-task-surface");
 		this.registerVaultListeners();
 		await this.reload();
 	}
@@ -417,18 +418,16 @@ export class GlobalDashboardView extends ItemView {
 	}
 
 	private renderQuickAdd(): void {
-		if (this.listScope !== "today") {
-			this.quickAddEl.empty();
-			this.quickAddEl.removeClass("is-visible");
-			return;
-		}
 		this.quickAddEl.addClass("is-visible");
 		const sorted = [...this.projects].sort((a, b) =>
 			a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
 		);
 		mountQuickAddBar({
 			container: this.quickAddEl,
-			placeholder: "Quick add for today… (#tag optional)",
+			placeholder:
+				this.listScope === "today"
+					? "Quick add for today… (#tag optional)"
+					: "Quick add task… (#tag optional)",
 			projects: sorted.map((project) => ({
 				id: project.id,
 				label: `${project.id} — ${project.name}`,
@@ -460,9 +459,13 @@ export class GlobalDashboardView extends ItemView {
 				settings: this.plugin.settings,
 				project,
 				title,
-				scheduleDay: this.logicalToday(),
+				scheduleDay: this.listScope === "today" ? this.logicalToday() : null,
 			});
-			new Notice(`Added “${title.trim()}” for today`);
+			new Notice(
+				this.listScope === "today"
+					? `Added “${title.trim()}” for today`
+					: `Added “${title.trim()}”`,
+			);
 			await this.reload();
 			this.plugin.refreshOpenViews();
 		} catch (error) {
