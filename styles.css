@@ -4349,19 +4349,10 @@ button.pe-dashboard-project-name:active,
 	overflow: auto;
 }
 
-.pe-global-dashboard .pe-chrome-title {
-	margin: 0;
-	font-size: 1.35rem;
-}
-
 /* Match single-project Workspace: chrome owns inset; content stays flush. */
 .pe-global-dashboard .pe-content {
 	flex: 1 1 auto;
 	min-height: 0;
-}
-
-.pe-global-dashboard .pe-chrome-filter-panel {
-	padding: 0 16px 8px;
 }
 
 .pe-task-project-badge-wrap {
@@ -4375,6 +4366,13 @@ button.pe-dashboard-project-name:active,
 .pe-eisenhower-card .pe-project-link {
 	display: block;
 	margin-bottom: 6px;
+}
+
+/* Shared task/card chrome across Overview, Workspace, and Global Dashboard. */
+.pe-shared-task-surface .pe-kanban-card,
+.pe-shared-task-surface .pe-eisenhower-card {
+	border: none;
+	box-shadow: 0 1px 0 0 var(--background-modifier-border);
 }
 
 /* ---------------------------------------------------------------------------

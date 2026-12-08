@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.20 — Global Quick Add + shared task chrome parity
+
+**EN:** Quick Add is now available in both **Today** and **All** scopes on Global Dashboard. Task/card/chrome visual parity is normalized across Dashboard task surfaces, Global Dashboard, and single-project task views by reusing shared task-surface classes and reducing local overrides. Vault-safe additive UI patch; no schema changes. Does not overwrite v1.4.19.
+
+### Fixed
+
+- **Global Dashboard Quick Add parity** — Quick Add is always available (Today keeps today scheduling; All creates unscheduled tasks).
+- **Shared task chrome parity** — Overview/Workspace/Global task surfaces now share the same `pe-shared-task-surface` class path.
+- **Border mismatch** — removed Global-specific visual drift by using shared card chrome (no local border divergence on Global task cards).
+- **Local override cleanup** — removed Global-only chrome title/filter-panel overrides so shared chrome styling stays consistent.
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.19 — Dashboard Add/Search pairing + Overview Quick Add
 
 **EN:** Projects dashboard keeps **Add** beside **Search projects…** in the same controls row, with extra top spacing from the separator and responsive wrapping for the rest of controls. Project Overview now includes **Quick Add** inside the **Tasks** section. Vault-safe additive UI patch; no schema changes. Does not overwrite v1.4.18.

@@ -263,6 +263,7 @@ export class ProjectOverviewView extends ItemView {
 		this.taskSearchEl = this.tasksSectionEl.createDiv({ cls: "pe-overview-task-search" });
 		this.filterEl = this.tasksSectionEl.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.tableEl = this.tasksSectionEl.createDiv({ cls: "pe-overview-table" });
+		this.tableEl.addClass("pe-shared-task-surface");
 		// 6–9. Documents → Linked Entities → ITSM → Actions
 		this.docsEl = root.createDiv({ cls: "pe-overview-docs" });
 		this.entitiesEl = root.createDiv({ cls: "pe-overview-entities" });

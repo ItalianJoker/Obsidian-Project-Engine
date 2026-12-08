@@ -199,6 +199,7 @@ export class ProjectWorkspaceView extends ItemView {
 		this.quickAddEl = root.createDiv({ cls: "pe-quick-add-mount" });
 		this.filterEl = root.createDiv({ cls: "pe-chrome-filter-panel" });
 		this.bodyEl = root.createDiv({ cls: "pe-content" });
+		this.bodyEl.addClass("pe-shared-task-surface");
 	}
 
 	private registerAutoRefresh(): void {
