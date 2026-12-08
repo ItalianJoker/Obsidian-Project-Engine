@@ -376,8 +376,9 @@ export class TableSubView implements SubView {
 
 		if (this.props.showProjectBadge) {
 			const badgeWrap = treeInner.createSpan({ cls: "pe-task-project-badge-wrap" });
+			/* No pe-touch-target — keeps underline text chrome (not a 44px chip fill). */
 			const link = badgeWrap.createEl("button", {
-				cls: "pe-project-link pe-touch-target",
+				cls: "pe-project-link",
 				attr: {
 					type: "button",
 					title: `Open project ${project.name}`,

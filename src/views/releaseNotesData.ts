@@ -7,6 +7,14 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.22
+
+### Fixed
+
+- **Exact Quick Add parity** — Global / Overview / Workspace share one \`mountQuickAddBar\` DOM: inner \`.pe-quick-add\` + \`.pe-quick-add-main\` keeps \`[input] [Add]\` on one horizontal nowrap row.
+- **Mount flex bug** — \`.pe-quick-add\` is no longer on \`.pe-quick-add-mount\` (block host was stacking Add under the field).
+- **Task title cell** — no chip/card fill around titles; table project link stays flat underline text.
+
 ## 1.4.21
 
 ### Fixed

@@ -1,5 +1,21 @@
 # Release notes — Projects Engine
 
+## 1.4.22 — Exact Global ↔ Project Quick Add / title parity
+
+**EN:** Fixes the remaining visual drift Luca flagged after 1.4.20/21: Global Dashboard Quick Add now keeps **`[input] [Add]` on one horizontal flex row** (same as project Overview Tasks), and task title cells no longer pick up chip/card fills around the name. Root cause: `.pe-quick-add` was applied on `.pe-quick-add-mount`, so `display: block` on `.is-visible` beat flex and stacked Add under the field. Shared `mountQuickAddBar` now always builds an inner `.pe-quick-add` + `.pe-quick-add-main` nowrap row. UI-only; no schema changes. Does not overwrite v1.4.21.
+
+### Fixed
+
+- **Quick Add row** — `[input] [Add]` locked via `.pe-quick-add-main { flex-direction: row; flex-wrap: nowrap }` on Global, Overview, and Workspace.
+- **Mount vs flex** — Quick Add class no longer lives on `.pe-quick-add-mount` (block host); flex is on the inner bar only.
+- **Task title cell** — transparent title / title-row / tree-inner; project link is flat text (no `pe-touch-target` chip sizing on the table badge).
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+
+---
+
 ## 1.4.21 — Final task-surface visual parity
 
 **EN:** Final visual parity pass between **Project Tasks** and **Global Dashboard Tasks**. Global now uses the same shared workspace wrapper/chrome path and no longer applies Global-only visual overrides that caused border/chrome and spacing drift. UI-only patch; no behavior or schema changes. Does not overwrite v1.4.20.

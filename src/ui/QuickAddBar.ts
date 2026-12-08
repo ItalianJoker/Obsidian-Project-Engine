@@ -1,9 +1,11 @@
 /**
  * @file QuickAddBar.ts
  * @purpose Title-first Quick Add bar (Enter creates). Optional project select.
- * @usedBy GlobalDashboardView (Today), ProjectWorkspaceView
+ * @usedBy GlobalDashboardView, ProjectWorkspaceView, ProjectOverviewView
  *
- * English UI. Touch-friendly. No cards — single composition row under chrome.
+ * English UI. Touch-friendly. Shared renderer: always builds an inner
+ * `.pe-quick-add` so mount wrappers (`.pe-quick-add-mount`) cannot override
+ * flex with `display: block`. Input + Add stay on one nowrap row.
  */
 
 /**
@@ -27,6 +29,16 @@ export interface QuickAddBarProps {
 
 /**
  * Mount a Quick Add row into `container` (emptied first).
+ *
+ * DOM (shared across Global / Overview / Workspace):
+ * ```
+ * container
+ *   .pe-quick-add
+ *     [select.pe-quick-add-project]?
+ *     .pe-quick-add-main
+ *       input.pe-quick-add-input
+ *       button.pe-quick-add-btn
+ * ```
  */
 export function mountQuickAddBar(props: QuickAddBarProps): void {
 	const {
@@ -39,10 +51,12 @@ export function mountQuickAddBar(props: QuickAddBarProps): void {
 	} = props;
 
 	container.empty();
-	container.addClass("pe-quick-add");
+	// Never put `.pe-quick-add` on a `.pe-quick-add-mount` host — mount uses
+	// `display: block` when visible and would beat flex (Add stacked under input).
+	const bar = container.createDiv({ cls: "pe-quick-add" });
 
 	if (projects && projects.length > 0) {
-		const select = container.createEl("select", {
+		const select = bar.createEl("select", {
 			cls: "pe-input pe-touch-target pe-quick-add-project",
 			attr: { "aria-label": "Project for new task" },
 		});
@@ -64,7 +78,8 @@ export function mountQuickAddBar(props: QuickAddBarProps): void {
 		});
 	}
 
-	const input = container.createEl("input", {
+	const main = bar.createDiv({ cls: "pe-quick-add-main" });
+	const input = main.createEl("input", {
 		cls: "pe-input pe-touch-target pe-quick-add-input",
 		attr: {
 			type: "text",
@@ -74,7 +89,7 @@ export function mountQuickAddBar(props: QuickAddBarProps): void {
 		},
 	});
 
-	const button = container.createEl("button", {
+	const button = main.createEl("button", {
 		text: "Add",
 		cls: "pe-primary pe-touch-target pe-quick-add-btn",
 		attr: { type: "button" },
