@@ -28,6 +28,7 @@ import {
 } from "./timeLogs";
 import { calendarDatePart } from "./dateFormat";
 import { compareTasksBySortOrder } from "./taskOrder";
+import { parseWorkTags } from "./taskWorkTags";
 import { joinVaultPath, noteExists, processNote, sanitiseNoteBasename, writeNoteAtomic } from "./vaultIo";
 
 const TASK_PRIORITIES: TaskPriority[] = ["none", "low", "medium", "high", "urgent"];
@@ -79,6 +80,11 @@ export interface TaskDraft {
 	workPackageId?: string;
 	assignee?: WikiLink;
 	notes?: string;
+	/**
+	 * Work-context tags (`pe_work_tags`). Never written into Obsidian `tags`.
+	 * @see Task.workTags
+	 */
+	workTags: string[];
 	customFields: CustomFieldMap;
 	filePath: string;
 }
@@ -145,6 +151,7 @@ export function blankTaskDraft(args: {
 		stageId: args.stageId,
 		stageSequence: args.stageSequence,
 		notes: "",
+		workTags: [],
 		customFields: {},
 		filePath: args.filePath,
 	};
@@ -214,6 +221,7 @@ export function parseTaskNote(
 		assignee: typeof data.assignee === "string" ? toWikiLink(data.assignee) : undefined,
 		filePath: file.path,
 		notes: typeof data.notes === "string" ? data.notes : undefined,
+		workTags: parseWorkTags(data.pe_work_tags),
 		customFields: readCustomFields(data.custom_fields),
 	};
 }
@@ -250,6 +258,7 @@ export function buildTaskMarkdown(draft: TaskDraft, hoursPerManday: number): str
 		priority: draft.priority,
 		is_milestone: draft.isMilestone,
 		is_stage_boundary: draft.isStageBoundary,
+		pe_work_tags: draft.workTags.length > 0 ? draft.workTags : [],
 		custom_fields: draft.customFields,
 	};
 	// Persist Important when explicitly set. Never write YAML `urgent` —

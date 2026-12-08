@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.13 — Work tags (`pe_work_tags`)
+
+**EN:** Cross-project work tags on tasks via YAML `pe_work_tags` (default `[]` on old notes). Chips in Task Editor; Quick Add `#tag`; Filter on Global Dashboard / Today. Separate from Obsidian Graph `tags` / `ensurePeFrontmatterTags`. Additive; Scheduler untouched. Does not overwrite v1.4.12.
+
+### Added
+
+- **`pe_work_tags`** — string array on task notes; missing → `[]` on load.
+- **Task Editor chips** — add/remove work tags (Enter / Add).
+- **Quick Add `#tag`** — tokens stripped from title and stored as work tags.
+- **Filter** — Global Dashboard / Today Filter panel → work tag dropdown.
+
+### Notes
+
+- Does not write into Obsidian `tags` used for Graph.
+- Deferred: recurrence, Planner, Focus, SP import.
+
+---
+
 ## 1.4.12 — Live Start/Stop time tracking
 
 **EN:** Live timer Start/Stop and +15m quick log append existing `time_logs` only. Session in plugin `data.json` (one active task); survives reload. Manual time-log editor unchanged. Additive — no new note schema; Scheduler untouched. Does not overwrite v1.4.11.

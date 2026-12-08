@@ -589,6 +589,12 @@ export interface Task {
 	assignee?: WikiLink;
 	filePath: string;
 	notes?: string;
+	/**
+	 * Cross-project work-context tags (`pe_work_tags` in YAML).
+	 * Separate from Obsidian Graph `tags` maintained by frontmatter helpers.
+	 * Missing on old notes → `[]`.
+	 */
+	workTags: string[];
 	customFields: CustomFieldMap;
 }
 

@@ -7,6 +7,12 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.13
+
+### Added
+
+- **Work tags** — \`pe_work_tags\` (default \`[]\`); Task Editor chips; Quick Add \`#tag\`; Global/Today filter. Separate from Graph \`tags\`.
+
 ## 1.4.12
 
 ### Added

@@ -38,6 +38,7 @@ function task(
 		isMilestone: false,
 		isStageBoundary: false,
 		filePath: `${partial.id}.md`,
+		workTags: [],
 		customFields: {},
 		...partial,
 	};

@@ -451,7 +451,7 @@ export class ProjectWorkspaceView extends ItemView {
 		this.quickAddEl.addClass("is-visible");
 		mountQuickAddBar({
 			container: this.quickAddEl,
-			placeholder: "Quick add task…",
+			placeholder: "Quick add task… (#tag optional)",
 			onSubmit: async (title) => {
 				try {
 					await createQuickAddTask({

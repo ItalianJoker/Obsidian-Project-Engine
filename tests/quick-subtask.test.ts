@@ -35,6 +35,7 @@ function stubParent(): Task {
 		isMilestone: false,
 		isStageBoundary: false,
 		filePath: "Projects/Demo/Tasks/P-T-1 Parent.md",
+		workTags: [],
 		customFields: {},
 	};
 }

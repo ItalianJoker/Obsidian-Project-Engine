@@ -53,6 +53,7 @@ import {
 	formatHours,
 	formatHoursAndGiornate,
 } from "../services/timeLogs";
+import { normaliseWorkTag, parseWorkTags } from "../services/taskWorkTags";
 import { splitFrontmatter } from "../services/frontmatter";
 import {
 	calendarDatePart,
@@ -278,6 +279,7 @@ export class TaskEditor {
 
 		this.addAssignee();
 		this.addNotes();
+		this.addWorkTags();
 		this.addFlags();
 		this.addDependencies();
 		this.addLiveTracking();
@@ -318,6 +320,73 @@ export class TaskEditor {
 		area.addEventListener("input", () => {
 			this.draft.notes = area.value;
 		});
+	}
+
+	/**
+	 * Work-context tags (`pe_work_tags`) — separate from Obsidian Graph `tags`.
+	 */
+	private addWorkTags(): void {
+		const wrap = this.rootEl!.createDiv({ cls: "pe-field pe-work-tags-field" });
+		wrap.createEl("label", { text: "Work tags", cls: "pe-label" });
+		wrap.createEl("p", {
+			cls: "pe-help",
+			text: "Cross-project labels (pe_work_tags). Not mixed with Obsidian Graph tags. Type a tag and press Enter.",
+		});
+		const chips = wrap.createDiv({ cls: "pe-work-tags-chips" });
+		const inputRow = wrap.createDiv({ cls: "pe-work-tags-input-row" });
+		const input = inputRow.createEl("input", {
+			cls: "pe-input pe-touch-target",
+			attr: {
+				type: "text",
+				placeholder: "e.g. ops or #focus",
+				"aria-label": "Add work tag",
+				spellcheck: "false",
+			},
+		});
+		const addBtn = inputRow.createEl("button", {
+			text: "Add",
+			cls: "pe-secondary pe-touch-target",
+			attr: { type: "button" },
+		});
+
+		const render = (): void => {
+			chips.empty();
+			for (const tag of this.draft.workTags) {
+				const chip = chips.createSpan({ cls: "pe-work-tag-chip" });
+				chip.createSpan({ text: `#${tag}` });
+				const remove = chip.createEl("button", {
+					text: "×",
+					cls: "pe-chip-remove pe-touch-target",
+					attr: {
+						type: "button",
+						title: `Remove ${tag}`,
+						"aria-label": `Remove tag ${tag}`,
+					},
+				});
+				remove.addEventListener("click", () => {
+					this.draft.workTags = this.draft.workTags.filter((item) => item !== tag);
+					render();
+				});
+			}
+		};
+
+		const addTag = (): void => {
+			const next = parseWorkTags([
+				...this.draft.workTags,
+				...input.value.split(/[\s,]+/).map(normaliseWorkTag),
+			]);
+			this.draft.workTags = next;
+			input.value = "";
+			render();
+		};
+		addBtn.addEventListener("click", addTag);
+		input.addEventListener("keydown", (event) => {
+			if (event.key === "Enter") {
+				event.preventDefault();
+				addTag();
+			}
+		});
+		render();
 	}
 
 	private addText(label: string, value: string, onChange: (value: string) => void): void {
@@ -1202,6 +1271,7 @@ function taskToDraft(task: Task): TaskDraft {
 		workPackageId: task.workPackageId,
 		assignee: task.assignee,
 		notes: task.notes,
+		workTags: [...(task.workTags ?? [])],
 		customFields: { ...task.customFields },
 		filePath: task.filePath,
 	};

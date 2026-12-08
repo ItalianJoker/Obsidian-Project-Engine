@@ -27,6 +27,7 @@ import {
 	filterTodayScopeTasks,
 	logicalDayIso,
 } from "../services/taskToday";
+import { collectWorkTags } from "../services/taskWorkTags";
 import { EmptyState } from "../ui/EmptyState";
 import {
 	renderGlobalDashboardChrome,
@@ -80,6 +81,7 @@ export class GlobalDashboardView extends ItemView {
 		status: "all",
 		priority: "all",
 		hideCompleted: false,
+		workTag: "",
 	};
 	private showFilterPanel = false;
 	private reloadTimer: number | null = null;
@@ -271,6 +273,7 @@ export class GlobalDashboardView extends ItemView {
 		const filterActive =
 			this.filters.status !== "all" ||
 			this.filters.priority !== "all" ||
+			Boolean(this.filters.workTag?.trim()) ||
 			this.showFilterPanel;
 
 		let scopeBadgeText: string | undefined;
@@ -315,6 +318,7 @@ export class GlobalDashboardView extends ItemView {
 					status: "all",
 					priority: "all",
 					hideCompleted: this.filters.hideCompleted,
+					workTag: "",
 				};
 				this.showFilterPanel = false;
 				this.renderChrome();
@@ -334,50 +338,73 @@ export class GlobalDashboardView extends ItemView {
 		});
 
 		this.filterEl.empty();
-		if (this.showFilterPanel && this.listScope === "all") {
+		if (this.showFilterPanel) {
 			this.filterEl.addClass("is-open");
-			const status = this.filterEl.createEl("select", {
-				cls: "pe-input pe-touch-target pe-header-filter",
-				attr: { "aria-label": "Filter by status" },
-			});
-			status.createEl("option", {
-				text: "All statuses",
-				attr: { value: "all" },
-			});
-			const statusOptions = this.plugin.settings.taskStatuses;
-			const knownIds = new Set(statusOptions.map((item) => item.id));
-			for (const option of statusOptions) {
-				status.createEl("option", {
-					text: option.label,
-					attr: { value: option.id },
+			if (this.listScope === "all") {
+				const status = this.filterEl.createEl("select", {
+					cls: "pe-input pe-touch-target pe-header-filter",
+					attr: { "aria-label": "Filter by status" },
 				});
-			}
-			if (this.filters.status !== "all" && !knownIds.has(this.filters.status)) {
 				status.createEl("option", {
-					text: this.filters.status,
-					attr: { value: this.filters.status },
+					text: "All statuses",
+					attr: { value: "all" },
 				});
-			}
-			status.value = this.filters.status;
-			status.addEventListener("change", () => {
-				this.filters.status = status.value as TaskDashboardFilters["status"];
-				this.renderChrome();
-				this.renderCurrentView();
-			});
+				const statusOptions = this.plugin.settings.taskStatuses;
+				const knownIds = new Set(statusOptions.map((item) => item.id));
+				for (const option of statusOptions) {
+					status.createEl("option", {
+						text: option.label,
+						attr: { value: option.id },
+					});
+				}
+				if (this.filters.status !== "all" && !knownIds.has(this.filters.status)) {
+					status.createEl("option", {
+						text: this.filters.status,
+						attr: { value: this.filters.status },
+					});
+				}
+				status.value = this.filters.status;
+				status.addEventListener("change", () => {
+					this.filters.status = status.value as TaskDashboardFilters["status"];
+					this.renderChrome();
+					this.renderCurrentView();
+				});
 
-			const priority = this.filterEl.createEl("select", {
-				cls: "pe-input pe-touch-target pe-header-filter",
-				attr: { "aria-label": "Filter by priority" },
-			});
-			for (const value of TASK_PRIORITY_FILTERS) {
-				priority.createEl("option", {
-					text: value === "all" ? "All priorities" : value,
-					attr: { value },
+				const priority = this.filterEl.createEl("select", {
+					cls: "pe-input pe-touch-target pe-header-filter",
+					attr: { "aria-label": "Filter by priority" },
+				});
+				for (const value of TASK_PRIORITY_FILTERS) {
+					priority.createEl("option", {
+						text: value === "all" ? "All priorities" : value,
+						attr: { value },
+					});
+				}
+				priority.value = this.filters.priority;
+				priority.addEventListener("change", () => {
+					this.filters.priority = priority.value as TaskDashboardFilters["priority"];
+					this.renderChrome();
+					this.renderCurrentView();
 				});
 			}
-			priority.value = this.filters.priority;
-			priority.addEventListener("change", () => {
-				this.filters.priority = priority.value as TaskDashboardFilters["priority"];
+
+			const tagSelect = this.filterEl.createEl("select", {
+				cls: "pe-input pe-touch-target pe-header-filter",
+				attr: { "aria-label": "Filter by work tag" },
+			});
+			tagSelect.createEl("option", {
+				text: "All work tags",
+				attr: { value: "" },
+			});
+			for (const tag of collectWorkTags(this.tasks)) {
+				tagSelect.createEl("option", {
+					text: `#${tag}`,
+					attr: { value: tag },
+				});
+			}
+			tagSelect.value = this.filters.workTag ?? "";
+			tagSelect.addEventListener("change", () => {
+				this.filters.workTag = tagSelect.value;
 				this.renderChrome();
 				this.renderCurrentView();
 			});
@@ -398,7 +425,7 @@ export class GlobalDashboardView extends ItemView {
 		);
 		mountQuickAddBar({
 			container: this.quickAddEl,
-			placeholder: "Quick add for today…",
+			placeholder: "Quick add for today… (#tag optional)",
 			projects: sorted.map((project) => ({
 				id: project.id,
 				label: `${project.id} — ${project.name}`,
@@ -480,6 +507,13 @@ export class GlobalDashboardView extends ItemView {
 			}
 			if (this.filters.priority !== "all" && task.priority !== this.filters.priority) {
 				return false;
+			}
+			const workTag = this.filters.workTag?.trim() ?? "";
+			if (workTag) {
+				const tags = task.workTags ?? [];
+				if (!tags.includes(workTag)) {
+					return false;
+				}
 			}
 			return true;
 		});

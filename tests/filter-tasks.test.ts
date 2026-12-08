@@ -35,6 +35,7 @@ function stubTask(partial: Partial<Task> & Pick<Task, "id" | "status">): Task {
 		isMilestone: false,
 		isStageBoundary: false,
 		filePath: `${partial.id}.md`,
+		workTags: [],
 		customFields: {},
 		...partial,
 	};
