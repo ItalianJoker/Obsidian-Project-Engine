@@ -287,6 +287,19 @@ export interface TimeLog {
 	note: string;
 }
 
+/** Recurrence unit for optional root-task `repeat`. */
+export type TaskRepeatEvery = "day" | "week" | "month";
+
+/**
+ * Optional YAML `repeat` on a root task (`every` + `interval`).
+ * Missing on old notes → treat as unset / no-op.
+ */
+export interface TaskRepeatConfig {
+	every: TaskRepeatEvery;
+	/** Positive integer (≥ 1). */
+	interval: number;
+}
+
 /**
  * Team-member assignment on a project, with an optional per-project role.
  *
@@ -595,6 +608,16 @@ export interface Task {
 	 * Missing on old notes → `[]`.
 	 */
 	workTags: string[];
+	/**
+	 * Optional recurrence on **root** tasks only (`repeat` in YAML).
+	 * Missing / invalid → `null` (no-op). Subtasks ignore this field.
+	 */
+	repeat: TaskRepeatConfig | null;
+	/**
+	 * Shared id across recurrence instances (`repeat_series_id`).
+	 * Missing → `null`.
+	 */
+	repeatSeriesId: string | null;
 	customFields: CustomFieldMap;
 }
 

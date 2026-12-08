@@ -67,6 +67,27 @@ export function parseYaml(yaml: string): unknown {
 		if (!match) continue;
 		const key = match[1]!;
 		const raw = match[2]!;
+		if (raw === "" || raw === "{}") {
+			// Nested map block: key:\n  child: value
+			const nested: Record<string, unknown> = {};
+			let consumed = false;
+			while (i + 1 < lines.length) {
+				const next = lines[i + 1] ?? "";
+				const nestMatch = /^(\s{2,})([A-Za-z0-9_]+):\s*(.*)$/.exec(next);
+				if (!nestMatch) break;
+				i += 1;
+				consumed = true;
+				nested[nestMatch[2]!] = coerceScalar(nestMatch[3]!.trim());
+			}
+			if (consumed) {
+				result[key] = nested;
+				continue;
+			}
+			if (raw === "{}") {
+				result[key] = {};
+				continue;
+			}
+		}
 		if (raw === "" || raw === "[]") {
 			const items: unknown[] = [];
 			while (i + 1 < lines.length) {
@@ -191,7 +212,20 @@ function formatYamlValue(value: unknown, indent = 0): string {
 		return JSON.stringify(value);
 	}
 	if (typeof value === "object") {
-		return JSON.stringify(value);
+		const obj = value as Record<string, unknown>;
+		const entries = Object.entries(obj);
+		if (entries.length === 0) {
+			return "{}";
+		}
+		// Nested map as a block (e.g. task `repeat: { every, interval }`).
+		const lines = entries.map(([k, v]) => {
+			const nested = formatYamlValue(v, indent + 1);
+			if (nested.startsWith("\n")) {
+				return `\n${pad}  ${k}:${nested}`;
+			}
+			return `\n${pad}  ${k}: ${nested}`;
+		});
+		return lines.join("");
 	}
 	return JSON.stringify(String(value));
 }

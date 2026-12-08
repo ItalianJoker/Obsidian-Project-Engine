@@ -42,6 +42,8 @@ function task(
 		isStageBoundary: false,
 		filePath: `Tasks/${partial.id}.md`,
 		workTags: [],
+		repeat: null,
+		repeatSeriesId: null,
 		customFields: {},
 	};
 }

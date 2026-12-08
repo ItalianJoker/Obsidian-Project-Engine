@@ -44,6 +44,10 @@ import { ConfirmModal } from "../../ui/ConfirmModal";
 import { EmptyState } from "../../ui/EmptyState";
 import { TextPromptModal } from "../../ui/TextPromptModal";
 import { createQuickSubtask } from "../../services/quickSubtask";
+import {
+	maybeSpawnRecurrenceOnComplete,
+	taskToRecurrenceSource,
+} from "../../services/taskRecurrence";
 import { markCompletedConfirmMessage } from "../../services/taskStatusUi";
 import { taskHasAllWorkTags } from "../../services/taskWorkTags";
 import { mountInlineDateTime } from "../dateTimeInputs";
@@ -780,17 +784,52 @@ export class TableSubView implements SubView {
 			this.render();
 			return;
 		}
-		const command = new PersistStatusCommand(app.vault, file, task.status, nextStatus);
+		const previousStatus = task.status;
+		const command = new PersistStatusCommand(app.vault, file, previousStatus, nextStatus);
 		plugin.commandStack.execute(command);
 		try {
 			await command.settled();
 			const label = resolveTaskStatusLabel(plugin.settings.taskStatuses, nextStatus);
 			new Notice(`Status → ${label}`);
+			await this.maybeSpawnRecurrence(task, previousStatus, nextStatus);
 			plugin.refreshOpenViews();
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			new Notice(`Could not update status: ${message}`);
 			this.render();
+		}
+	}
+
+	/**
+	 * Opt-in recurrence: root + valid `repeat` only; missing repeat = no-op.
+	 */
+	private async maybeSpawnRecurrence(
+		task: Task,
+		previousStatus: string,
+		nextStatus: string,
+	): Promise<void> {
+		const { app, plugin } = this.props;
+		const project = this.resolveProject(task);
+		if (!project) {
+			return;
+		}
+		try {
+			const result = await maybeSpawnRecurrenceOnComplete({
+				app,
+				settings: plugin.settings,
+				task: taskToRecurrenceSource(task),
+				previousStatus,
+				nextStatus,
+				isCompleted: (status) =>
+					isCompletedTaskStatus(status, plugin.settings.taskStatuses),
+				projectFile: project.file,
+			});
+			if (result.spawned) {
+				new Notice(`Next recurring task created (${result.nextId})`);
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			new Notice(`Recurrence spawn failed: ${message}`);
 		}
 	}
 

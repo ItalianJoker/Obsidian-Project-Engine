@@ -1,5 +1,22 @@
 # Release notes — Projects Engine
 
+## 1.4.14 — Optional root-task recurrence
+
+**EN:** Opt-in `repeat` on root tasks only (`every` day/week/month + `interval`). Completing a repeating root spawns the next note (dates shifted; logs/deps cleared); strips `repeat` from the completed note to prevent double-spawn. Missing `repeat` = no-op. No Auto-schedule / DAG on clones. Does not overwrite v1.4.13.
+
+### Added
+
+- **YAML `repeat` / `repeat_series_id`** — optional; invalid/missing → ignore.
+- **Task Editor Repeat** — Does not repeat / Daily / Weekly / Monthly + interval (roots only).
+- **Spawn on complete** — Table checkbox, Board column move, and Editor save → Done.
+
+### Notes
+
+- Subtasks never recur. Scheduler untouched.
+- Deferred: Planner, Focus, History, SP import; weekday-aware weekly rules.
+
+---
+
 ## 1.4.13 — Work tags (`pe_work_tags`)
 
 **EN:** Cross-project work tags on tasks via YAML `pe_work_tags` (default `[]` on old notes). Chips in Task Editor; Quick Add `#tag`; Filter on Global Dashboard / Today. Separate from Obsidian Graph `tags` / `ensurePeFrontmatterTags`. Additive; Scheduler untouched. Does not overwrite v1.4.12.

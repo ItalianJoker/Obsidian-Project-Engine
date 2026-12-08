@@ -2820,6 +2820,18 @@ button.pe-dashboard-project-name:active,
 	flex: 1 1 160px;
 }
 
+.pe-repeat-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.pe-repeat-interval {
+	width: 5rem;
+	max-width: 100%;
+}
+
 .pe-te-actions {
 	justify-content: flex-end;
 	gap: 8px;
