@@ -2517,6 +2517,9 @@ button.pe-dashboard-project-name:active,
 	position: relative;
 	min-height: 32px;
 	box-sizing: border-box;
+	background: transparent;
+	border: none;
+	box-shadow: none;
 }
 
 .pe-task-chevron,
@@ -2547,7 +2550,8 @@ button.pe-dashboard-project-name:active,
 	margin: 0;
 	border: none;
 	box-shadow: none;
-	background: transparent;
+	/* Beat Obsidian/theme button fills — title is plain text, not a chip. */
+	background: transparent !important;
 	min-width: 0;
 	min-height: unset !important;
 	line-height: 1.2;
@@ -2576,6 +2580,10 @@ button.pe-dashboard-project-name:active,
 	min-width: 0;
 	flex: 1;
 	line-height: 1.2;
+	background: transparent;
+	padding: 0;
+	border: none;
+	box-shadow: none;
 }
 
 .pe-task-edit-icon {
@@ -2797,15 +2805,26 @@ button.pe-dashboard-project-name:active,
 	padding: 0 16px 10px;
 }
 
+/* Mount is a block host only — flex lives on the inner `.pe-quick-add` child
+ * from {@link mountQuickAddBar}. Do not put `.pe-quick-add` on this element:
+ * `display: block` here would beat flex and stack Add under the input. */
 .pe-quick-add-mount.is-visible {
 	display: block;
 }
 
 .pe-quick-add {
 	display: flex;
+	flex-direction: row;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
+	width: 100%;
+}
+
+/* Override global `.pe-input { width: 100% }` so flex items share one row. */
+.pe-quick-add .pe-input {
+	width: auto;
+	max-width: 100%;
 }
 
 .pe-quick-add-project {
@@ -2814,13 +2833,26 @@ button.pe-dashboard-project-name:active,
 	max-width: 100%;
 }
 
+/* Input + Add are locked to one horizontal row (Overview / Workspace / Global). */
+.pe-quick-add-main {
+	display: flex;
+	flex-direction: row;
+	flex-wrap: nowrap;
+	align-items: center;
+	gap: 8px;
+	flex: 1 1 220px;
+	min-width: 0;
+}
+
 .pe-quick-add-input {
-	flex: 1 1 180px;
-	min-width: 140px;
+	flex: 1 1 auto;
+	min-width: 0;
+	width: auto;
 }
 
 .pe-quick-add-btn {
 	flex: 0 0 auto;
+	white-space: nowrap;
 }
 
 .pe-tracking-banner-mount {
@@ -4302,16 +4334,17 @@ button.pe-dashboard-project-name:active,
 }
 
 /**
- * Global Dashboard project name — clickable text (not a pill/badge).
+ * Cross-project table project name — clickable text (not a pill/badge/chip).
  * Opens the Project Dashboard; hover matches task-title hyperlink chrome.
+ * Must stay visually flat so Global table title cells match project Overview.
  */
 .pe-project-link {
 	display: inline;
 	padding: 0;
 	margin: 0;
 	border: none;
-	box-shadow: none;
-	background: transparent;
+	box-shadow: none !important;
+	background: transparent !important;
 	cursor: pointer;
 	font-size: var(--font-ui-smaller);
 	font-weight: 500;
@@ -4319,11 +4352,13 @@ button.pe-dashboard-project-name:active,
 	color: var(--text-muted);
 	text-decoration: none;
 	min-height: unset !important;
+	min-width: unset !important;
 	text-align: left;
 }
 
 .pe-project-link:hover {
 	background: transparent !important;
+	box-shadow: none !important;
 	color: var(--interactive-accent);
 	text-decoration: underline;
 }
