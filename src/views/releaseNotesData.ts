@@ -7,6 +7,14 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.23
+
+### Fixed
+
+- **Task row identity** — two lines: \`Client - Project\` then task title (project-only when client missing); shared table chrome on Global / Workspace / Overview.
+- **Cross-project cards** — Board / Eisenhower / Planner use the same context label.
+- **Project filter inset** — Quick Add Project matches Search/filter left inset after the chrome separator (\`--pe-chrome-inset-x\`) plus search-row top spacing.
+
 ## 1.4.22
 
 ### Fixed

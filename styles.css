@@ -2511,7 +2511,7 @@ button.pe-dashboard-project-name:active,
 
 .pe-task-tree-inner {
 	display: flex;
-	align-items: center;
+	align-items: flex-start;
 	gap: 6px;
 	padding: 0 0 0 calc(var(--pe-tree-depth, 0) * 16px);
 	position: relative;
@@ -2520,6 +2520,11 @@ button.pe-dashboard-project-name:active,
 	background: transparent;
 	border: none;
 	box-shadow: none;
+}
+
+.pe-task-tree-inner > .pe-task-chevron,
+.pe-task-tree-inner > .pe-task-chevron-spacer {
+	margin-top: 2px;
 }
 
 .pe-task-chevron,
@@ -2802,7 +2807,11 @@ button.pe-dashboard-project-name:active,
 
 .pe-quick-add-mount {
 	display: none;
-	padding: 0 16px 10px;
+	/*
+	 * After chrome border-bottom separator: match Search/filter left inset
+	 * (--pe-chrome-inset-x / 16px) and search-row top rhythm (14px).
+	 */
+	padding: 0 var(--pe-chrome-inset-x, 16px) 10px;
 }
 
 /* Mount is a block host only — flex lives on the inner `.pe-quick-add` child
@@ -2810,6 +2819,8 @@ button.pe-dashboard-project-name:active,
  * `display: block` here would beat flex and stack Add under the input. */
 .pe-quick-add-mount.is-visible {
 	display: block;
+	/* Same top margin as `.pe-chrome-search-row` — space after separator. */
+	padding-top: 14px;
 }
 
 .pe-quick-add {
@@ -2831,6 +2842,8 @@ button.pe-dashboard-project-name:active,
 	flex: 0 1 220px;
 	min-width: 140px;
 	max-width: 100%;
+	/* Keep Project select flush with chrome inset (no extra negative shift). */
+	margin-left: 0;
 }
 
 /* Input + Add are locked to one horizontal row (Overview / Workspace / Global). */
@@ -2998,10 +3011,12 @@ button.pe-dashboard-project-name:active,
 
 /* ---- Project chrome (dotpm screenshot parity) ---- */
 .pe-chrome {
+	/* Shared horizontal inset for Search / filters and post-separator Project Quick Add. */
+	--pe-chrome-inset-x: 16px;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	padding: 12px 16px 8px;
+	padding: 12px var(--pe-chrome-inset-x) 8px;
 	border-bottom: 1px solid var(--background-modifier-border);
 }
 
@@ -3111,7 +3126,7 @@ button.pe-dashboard-project-name:active,
 
 .pe-chrome-filter-panel {
 	display: none;
-	padding: 0 16px 8px;
+	padding: 0 var(--pe-chrome-inset-x, 16px) 8px;
 	gap: 8px;
 }
 
@@ -4384,8 +4399,37 @@ button.pe-dashboard-project-name:active,
 	vertical-align: middle;
 }
 
+/* Two-line task identity: Client - Project, then title. */
+.pe-task-identity {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	min-width: 0;
+	flex: 1 1 auto;
+	background: transparent;
+}
+
+.pe-task-context-line {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--font-ui-smaller);
+	font-weight: 500;
+	line-height: 1.25;
+	color: var(--text-muted);
+	background: transparent;
+}
+
+.pe-task-identity .pe-task-title-row {
+	max-width: 100%;
+}
+
 .pe-kanban-card .pe-project-link,
-.pe-eisenhower-card .pe-project-link {
+.pe-eisenhower-card .pe-project-link,
+.pe-planner-card .pe-project-link {
 	display: block;
 	margin-bottom: 6px;
 }

@@ -48,7 +48,28 @@ describe("Quick Add + task title visual parity contracts", () => {
 			resolve(root, "src/views/subviews/TableSubView.ts"),
 			"utf8",
 		);
-		expect(source).toMatch(/cls:\s*"pe-project-link"/);
+		expect(source).toMatch(/pe-project-link pe-task-context-line/);
 		expect(source).not.toMatch(/cls:\s*"pe-project-link pe-touch-target"/);
+	});
+
+	it("table rows mount two-line identity (context + title)", () => {
+		const source = readFileSync(
+			resolve(root, "src/views/subviews/TableSubView.ts"),
+			"utf8",
+		);
+		expect(source).toMatch(/formatTaskContextLabel/);
+		expect(source).toMatch(/cls:\s*"pe-task-identity"/);
+		expect(source).toMatch(/pe-task-context-line/);
+	});
+
+	it("Project Quick Add inset matches chrome separator rhythm", () => {
+		const css = readFileSync(resolve(root, "styles.css"), "utf8");
+		expect(css).toMatch(/--pe-chrome-inset-x:\s*16px/);
+		expect(css).toMatch(
+			/\.pe-quick-add-mount\.is-visible\s*\{[^}]*padding-top:\s*14px;/s,
+		);
+		expect(css).toMatch(
+			/\.pe-quick-add-mount\s*\{[^}]*padding:\s*0\s+var\(--pe-chrome-inset-x,\s*16px\)\s+10px;/s,
+		);
 	});
 });

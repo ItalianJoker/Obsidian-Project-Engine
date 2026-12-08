@@ -31,6 +31,7 @@ import type { SubView } from "../SubView";
 import { taskNestingDepth } from "../../services/taskTree";
 import { openTaskEditor } from "../TaskEditor";
 import { mountTaskNotesToggle } from "../taskNotesControls";
+import { formatTaskContextLabel } from "../../services/projectHeaderTitle";
 import { mountTaskTitleControls } from "../taskTitleControls";
 
 export type { EisenhowerQuadrantId };
@@ -174,15 +175,16 @@ export class EisenhowerSubView implements SubView {
 				}
 				const card = cards.createDiv({ cls: "pe-eisenhower-card pe-touch-target" });
 				if (this.props.showProjectBadge) {
+					const contextLabel = formatTaskContextLabel(taskProject);
 					const link = card.createEl("button", {
-						cls: "pe-project-link pe-touch-target",
+						cls: "pe-project-link pe-task-context-line",
 						attr: {
 							type: "button",
 							title: `Open project ${taskProject.name}`,
-							"aria-label": `Open project ${taskProject.name}`,
+							"aria-label": `Open project ${contextLabel}`,
 						},
 					});
-					link.textContent = taskProject.name;
+					link.textContent = contextLabel;
 					link.addEventListener("click", (event) => {
 						event.stopPropagation();
 						void plugin.router.openOverview(taskProject.file.path);

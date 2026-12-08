@@ -37,6 +37,7 @@ import {
 	wirePlannerColumnDrop,
 } from "./plannerDnD";
 import { mountTaskNotesToggle } from "./taskNotesControls";
+import { formatTaskContextLabel } from "../services/projectHeaderTitle";
 import { mountTaskTitleControls } from "./taskTitleControls";
 
 /** Registered ItemView type id. */
@@ -404,15 +405,16 @@ export class PlannerView extends ItemView {
 			cls: `pe-planner-card pe-touch-target${overdue ? " is-overdue" : ""}`,
 		});
 
+		const contextLabel = formatTaskContextLabel(project);
 		const link = card.createEl("button", {
-			cls: "pe-project-link pe-touch-target",
+			cls: "pe-project-link pe-task-context-line",
 			attr: {
 				type: "button",
 				title: `Open project ${project.name}`,
-				"aria-label": `Open project ${project.name}`,
+				"aria-label": `Open project ${contextLabel}`,
 			},
 		});
-		link.textContent = project.name;
+		link.textContent = contextLabel;
 		link.addEventListener("click", (event) => {
 			event.stopPropagation();
 			void this.plugin.router.openOverview(project.file.path);
