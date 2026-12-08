@@ -4,8 +4,8 @@
  * @dependencies taskIo, projectScaffold, blankTaskDraft / saveTaskNote
  * @usedBy GlobalDashboardView (Today), ProjectWorkspaceView, commands
  *
- * Additive only — no new frontmatter keys. Optional `scheduled` = today when
- * requested by the Today surface.
+ * Additive only. Optional `scheduled` = today when requested by the Today
+ * surface. `#tag` tokens in the title become `pe_work_tags` (not Graph tags).
  */
 
 import type { App } from "obsidian";
@@ -25,6 +25,7 @@ import {
 	taskNotePath,
 	uniqueTaskPath,
 } from "./taskIo";
+import { extractWorkTagsFromTitle } from "./taskWorkTags";
 import type { ProjectRow } from "../views/projectRows";
 
 /**
@@ -51,6 +52,7 @@ export interface CreateQuickAddTaskResult {
 	taskId: TaskId;
 	filePath: string;
 	title: string;
+	workTags: string[];
 }
 
 /**
@@ -60,7 +62,8 @@ export interface CreateQuickAddTaskResult {
 export async function createQuickAddTask(
 	args: CreateQuickAddTaskArgs,
 ): Promise<CreateQuickAddTaskResult> {
-	const title = args.title.trim();
+	const parsed = extractWorkTagsFromTitle(args.title);
+	const title = parsed.title.trim();
 	if (!title) {
 		throw new Error("Title is required");
 	}
@@ -93,11 +96,12 @@ export async function createQuickAddTask(
 		status: defaultTaskStatusId(args.settings.taskStatuses),
 	});
 	draft.title = title;
+	draft.workTags = parsed.tags;
 	if (args.scheduleDay) {
 		draft.scheduled = args.scheduleDay;
 	}
 
 	await saveTaskNote(args.app.vault, draft, args.settings.hoursPerManday);
 
-	return { taskId: id, filePath, title };
+	return { taskId: id, filePath, title, workTags: parsed.tags };
 }

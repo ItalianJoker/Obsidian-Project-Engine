@@ -45,6 +45,7 @@ import { EmptyState } from "../../ui/EmptyState";
 import { TextPromptModal } from "../../ui/TextPromptModal";
 import { createQuickSubtask } from "../../services/quickSubtask";
 import { markCompletedConfirmMessage } from "../../services/taskStatusUi";
+import { taskHasAllWorkTags } from "../../services/taskWorkTags";
 import { mountInlineDateTime } from "../dateTimeInputs";
 import { findProjectRow, type ProjectRow } from "../projectRows";
 import { EntitySuggest } from "../suggest";
@@ -67,6 +68,11 @@ export interface TaskDashboardFilters {
 	 * (`done` id / legacy completed aliases). Session/view-local preference.
 	 */
 	hideCompleted: boolean;
+	/**
+	 * When set, keep tasks that include this `pe_work_tags` value.
+	 * Empty / unset = no tag filter. Missing tags on old notes → `[]`.
+	 */
+	workTag?: string;
 }
 
 /**
@@ -950,6 +956,7 @@ export class TableSubView implements SubView {
  */
 export function filterTasks(tasks: Task[], filters: TaskDashboardFilters): Task[] {
 	const q = filters.text.trim().toLowerCase();
+	const workTag = filters.workTag?.trim() ?? "";
 	return tasks.filter((task) => {
 		if (filters.hideCompleted && isCompletedTaskStatus(task.status)) {
 			return false;
@@ -960,10 +967,14 @@ export function filterTasks(tasks: Task[], filters: TaskDashboardFilters): Task[
 		if (filters.priority !== "all" && task.priority !== filters.priority) {
 			return false;
 		}
+		if (workTag && !taskHasAllWorkTags(task.workTags, [workTag])) {
+			return false;
+		}
 		if (!q) {
 			return true;
 		}
-		const hay = `${task.id} ${task.title} ${task.status} ${task.priority} ${task.assignee ?? ""} ${task.projectId}`.toLowerCase();
+		const tagHay = (task.workTags ?? []).join(" ");
+		const hay = `${task.id} ${task.title} ${task.status} ${task.priority} ${task.assignee ?? ""} ${task.projectId} ${tagHay}`.toLowerCase();
 		return hay.includes(q);
 	});
 }

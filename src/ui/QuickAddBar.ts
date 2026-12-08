@@ -31,7 +31,7 @@ export interface QuickAddBarProps {
 export function mountQuickAddBar(props: QuickAddBarProps): void {
 	const {
 		container,
-		placeholder = "Add task…",
+		placeholder = "Add task… (#tag optional)",
 		projects,
 		selectedProjectId,
 		onProjectChange,

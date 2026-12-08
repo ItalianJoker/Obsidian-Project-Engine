@@ -2789,6 +2789,37 @@ button.pe-dashboard-project-name:active,
 	color: var(--text-muted);
 }
 
+.pe-work-tags-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin-bottom: 8px;
+	min-height: 8px;
+}
+
+.pe-work-tag-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 2px 4px 2px 8px;
+	border-radius: 6px;
+	background: var(--background-modifier-hover);
+	border: 1px solid var(--background-modifier-border);
+	font-size: 0.85rem;
+	color: var(--text-normal);
+}
+
+.pe-work-tags-input-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.pe-work-tags-input-row .pe-input {
+	flex: 1 1 160px;
+}
+
 .pe-te-actions {
 	justify-content: flex-end;
 	gap: 8px;
