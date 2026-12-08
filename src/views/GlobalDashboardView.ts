@@ -309,6 +309,9 @@ export class GlobalDashboardView extends ItemView {
 				this.renderCurrentView();
 			},
 			onAddTask: () => this.openNewTask(),
+			onOpenPlanner: () => {
+				void this.plugin.router.openPlanner();
+			},
 			onBackToProjects: () => {
 				void this.plugin.router.openDashboard();
 			},

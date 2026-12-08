@@ -37,6 +37,8 @@ export interface GlobalDashboardChromeProps {
 	onAllClick?: () => void;
 	onFilterClick?: () => void;
 	onBackToProjects?: () => void;
+	/** Open Planner day-columns view (navigation only). */
+	onOpenPlanner?: () => void;
 	/** Show “Hide completed” on Table mode. */
 	showHideCompleted?: boolean;
 	hideCompleted?: boolean;
@@ -72,6 +74,7 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 		onAllClick,
 		onFilterClick,
 		onBackToProjects,
+		onOpenPlanner,
 		showHideCompleted = false,
 		hideCompleted = false,
 		onHideCompletedToggle,
@@ -114,6 +117,15 @@ export function renderGlobalDashboardChrome(props: GlobalDashboardChromeProps): 
 		attr: { type: "button" },
 	});
 	add.addEventListener("click", onAddTask);
+
+	if (onOpenPlanner) {
+		const planner = actions.createEl("button", {
+			text: "Planner",
+			cls: "pe-secondary pe-touch-target",
+			attr: { type: "button" },
+		});
+		planner.addEventListener("click", onOpenPlanner);
+	}
 
 	if (onBackToProjects) {
 		const back = actions.createEl("button", {

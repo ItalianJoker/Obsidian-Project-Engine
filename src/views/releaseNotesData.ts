@@ -7,6 +7,12 @@
 
 /** Markdown shown in the Release notes leaf (summary; full file remains in repo). */
 export const RELEASE_NOTES_MARKDOWN = `
+## 1.4.15
+
+### Added
+
+- **Planner** — rolling N-day columns + Unplanned rail; drag / Plan-for writes \`scheduled\` via \`moveTaskToDay\`. Optional capacity % vs Hours per day. No Gantt overload; no recurrence projections.
+
 ## 1.4.14
 
 ### Added

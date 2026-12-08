@@ -16,6 +16,7 @@ import {
 	GLOBAL_DASHBOARD_VIEW_TYPE,
 	activateGlobalDashboardView,
 } from "./GlobalDashboardView";
+import { activatePlannerView } from "./PlannerView";
 import { PROJECT_EDIT_VIEW_TYPE } from "./ProjectEditView";
 import { OVERVIEW_VIEW_TYPE } from "./ProjectOverviewView";
 import { RELEASE_NOTES_VIEW_TYPE } from "./ReleaseNotesView";
@@ -71,6 +72,11 @@ export class ViewRouter {
 	/** Logical Today list (Global Dashboard Today scope). */
 	public async openToday(): Promise<void> {
 		await activateGlobalDashboardView(this.plugin, { listScope: "today" });
+	}
+
+	/** Rolling N-day Planner (day columns; writes scheduled via moveTaskToDay). */
+	public async openPlanner(): Promise<void> {
+		await activatePlannerView(this.plugin);
 	}
 
 	/**
