@@ -58,7 +58,13 @@ import { activateGanttView } from "./views/GanttView";
 import { ViewRouter } from "./views/ViewRouter";
 import { openTaskEditorForActiveProject } from "./views/TaskEditor";
 import { normalizeTemplatesFolder } from "./services/noteTemplates";
+import { normalisePlannerDayCount } from "./services/taskPlanner";
 import { normaliseLogicalDayStartHour } from "./services/taskToday";
+import {
+	PLANNER_VIEW_TYPE,
+	PlannerView,
+	activatePlannerView,
+} from "./views/PlannerView";
 import {
 	appendTaskTimeLog,
 	buildTrackingTimeLog,
@@ -118,6 +124,7 @@ export default class ProjectsEnginePlugin extends Plugin {
 			GLOBAL_DASHBOARD_VIEW_TYPE,
 			(leaf) => new GlobalDashboardView(leaf, this),
 		);
+		this.registerView(PLANNER_VIEW_TYPE, (leaf) => new PlannerView(leaf, this));
 		this.registerView(OVERVIEW_VIEW_TYPE, (leaf) => new ProjectOverviewView(leaf, this));
 		this.registerView(WORKSPACE_VIEW_TYPE, (leaf) => new ProjectWorkspaceView(leaf, this));
 		this.registerView(PROJECT_EDIT_VIEW_TYPE, (leaf) => new ProjectEditView(leaf, this));
@@ -161,6 +168,14 @@ export default class ProjectsEnginePlugin extends Plugin {
 			name: "Open Today",
 			callback: () => {
 				void activateGlobalDashboardView(this, { listScope: "today" });
+			},
+		});
+
+		this.addCommand({
+			id: "open-planner",
+			name: "Open Planner",
+			callback: () => {
+				void activatePlannerView(this);
 			},
 		});
 
@@ -483,6 +498,11 @@ export default class ProjectsEnginePlugin extends Plugin {
 			this.settings.logicalDayStartHour,
 			0,
 		);
+		this.settings.plannerDayCount = normalisePlannerDayCount(
+			this.settings.plannerDayCount,
+			7,
+		);
+		this.settings.plannerShowCapacity = this.settings.plannerShowCapacity !== false;
 		const tracking = normaliseTrackingSession({
 			trackingTaskId: this.settings.trackingTaskId,
 			trackingStartedAt: this.settings.trackingStartedAt,
@@ -777,6 +797,11 @@ export default class ProjectsEnginePlugin extends Plugin {
 		}
 		for (const leaf of this.app.workspace.getLeavesOfType(GLOBAL_DASHBOARD_VIEW_TYPE)) {
 			if (leaf.view instanceof GlobalDashboardView) {
+				leaf.view.refresh();
+			}
+		}
+		for (const leaf of this.app.workspace.getLeavesOfType(PLANNER_VIEW_TYPE)) {
+			if (leaf.view instanceof PlannerView) {
 				leaf.view.refresh();
 			}
 		}

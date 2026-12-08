@@ -1,5 +1,23 @@
 # Release notes — Projects Engine
 
+## 1.4.15 — Planner day columns
+
+**EN:** Rolling N-day Planner with Unplanned rail; drag or Plan-for actions write `scheduled` via existing `moveTaskToDay` (`vault.process`). Optional capacity % = sum(`estimate_hours`) vs Settings Hours per day. Reuses Today membership helpers; no Gantt overload; no recurrence projections. Additive — no required new frontmatter; Scheduler / projects / budgets / ITSM untouched. Does not overwrite v1.4.14.
+
+### Added
+
+- **Planner view** — command **Open Planner**, homepage **Planner**, Global Dashboard **Planner** button. Today + next days (Settings day count, default 7); Unplanned for tasks with no plan day.
+- **Assign plan day** — HTML5 / pointer drag between columns, or **Plan for…** select; preserves existing scheduled time when present.
+- **Capacity %** — optional day-head bar (Settings → Planner capacity %; default on).
+- **Settings** — Planner day count (3–14); capacity toggle. Safe migration onto `DEFAULT_SETTINGS`.
+
+### Notes
+
+- Today / Global / Table / Board / Eisenhower / Gantt unchanged aside from navigation to Planner.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.14 — Optional root-task recurrence
 
 **EN:** Opt-in `repeat` on root tasks only (`every` day/week/month + `interval`). Completing a repeating root spawns the next note (dates shifted; logs/deps cleared); strips `repeat` from the completed note to prevent double-spawn. Missing `repeat` = no-op. No Auto-schedule / DAG on clones. Does not overwrite v1.4.13.
@@ -13,7 +31,7 @@
 ### Notes
 
 - Subtasks never recur. Scheduler untouched.
-- Deferred: Planner, Focus, History, SP import; weekday-aware weekly rules.
+- Deferred: Focus, History, SP import; weekday-aware weekly rules; Planner projections.
 
 ---
 

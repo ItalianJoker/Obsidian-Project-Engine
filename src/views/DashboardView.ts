@@ -286,6 +286,9 @@ export class DashboardView extends ItemView {
 		this.toolButton(right, "Today", false, () => {
 			void activateGlobalDashboardView(this.plugin, { listScope: "today" });
 		});
+		this.toolButton(right, "Planner", false, () => {
+			void this.plugin.router.openPlanner();
+		});
 		this.toolButton(right, "Global Dashboard", false, () => {
 			void activateGlobalDashboardView(this.plugin);
 		});

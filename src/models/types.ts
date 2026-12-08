@@ -1200,6 +1200,16 @@ export interface ProjectsEngineSettings {
 	 */
 	logicalDayStartHour: number;
 	/**
+	 * Rolling Planner window length (today + following days). Default `7`.
+	 * Clamped to 3..14 on load. Does not rewrite task notes.
+	 */
+	plannerDayCount: number;
+	/**
+	 * When true (default), Planner day columns show capacity % =
+	 * sum(`estimate_hours`) / {@link hoursPerManday}. Missing → true.
+	 */
+	plannerShowCapacity: boolean;
+	/**
 	 * Live timer: task id currently being tracked (`""` = idle).
 	 * Runtime-only in spirit; persisted so reload/mobile can resume or discard.
 	 * Does not invent a parallel spent-minutes store — Stop writes `time_logs`.
@@ -1312,6 +1322,8 @@ export const DEFAULT_SETTINGS: ProjectsEngineSettings = {
 	pullForwardOnEarlyFinish: true,
 	reminderMinutesBefore: 15,
 	logicalDayStartHour: 0,
+	plannerDayCount: 7,
+	plannerShowCapacity: true,
 	trackingTaskId: "",
 	trackingStartedAt: "",
 	trackingFilePath: "",

@@ -30,6 +30,12 @@ import {
 	metadataSyncNotice,
 	syncAndRebuildNoteMetadata,
 } from "./services/metadataSync";
+import {
+	DEFAULT_PLANNER_DAY_COUNT,
+	MAX_PLANNER_DAY_COUNT,
+	MIN_PLANNER_DAY_COUNT,
+	normalisePlannerDayCount,
+} from "./services/taskPlanner";
 import { ensureTaskListTemplatesFolder } from "./services/taskListTemplates";
 import { openTaskListTemplateModal } from "./views/TaskListTemplateModal";
 
@@ -407,6 +413,46 @@ export class ProjectsEngineSettingTab extends PluginSettingTab {
 							23,
 							Math.max(0, Math.floor(parsed)),
 						);
+						await this.plugin.saveSettings();
+						this.plugin.refreshOpenViews();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Planner day count")
+			.setDesc(
+				`Rolling Planner columns from Today (inclusive). Default ${DEFAULT_PLANNER_DAY_COUNT}; range ${MIN_PLANNER_DAY_COUNT}–${MAX_PLANNER_DAY_COUNT}. Does not rewrite notes.`,
+			)
+			.addText((text) => {
+				text.inputEl.type = "number";
+				text.inputEl.min = String(MIN_PLANNER_DAY_COUNT);
+				text.inputEl.max = String(MAX_PLANNER_DAY_COUNT);
+				text.inputEl.step = "1";
+				text.inputEl.addClass("pe-touch-target");
+				text
+					.setPlaceholder(String(DEFAULT_PLANNER_DAY_COUNT))
+					.setValue(String(this.plugin.settings.plannerDayCount ?? DEFAULT_PLANNER_DAY_COUNT))
+					.onChange(async (value) => {
+						const parsed = Number.parseInt(value, 10);
+						if (!Number.isFinite(parsed)) {
+							return;
+						}
+						this.plugin.settings.plannerDayCount = normalisePlannerDayCount(parsed);
+						await this.plugin.saveSettings();
+						this.plugin.refreshOpenViews();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Planner capacity %")
+			.setDesc(
+				"Show capacity on Planner day columns as sum of task estimate hours vs Hours per day (Time model). Default on.",
+			)
+			.addToggle((toggle) => {
+				toggle
+					.setValue(this.plugin.settings.plannerShowCapacity !== false)
+					.onChange(async (value) => {
+						this.plugin.settings.plannerShowCapacity = value;
 						await this.plugin.saveSettings();
 						this.plugin.refreshOpenViews();
 					});
