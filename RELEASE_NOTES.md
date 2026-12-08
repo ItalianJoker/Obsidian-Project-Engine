@@ -1,5 +1,26 @@
 # Release notes — Projects Engine
 
+## 1.4.17 — Planner density modes + Search align
+
+**EN:** Planner Daily / Weekly / Monthly density (segmented control; persisted in Settings). Weekly/Monthly keep readable column min-width with horizontal scroll (calendar-standard); Daily centers Today. Unplanned sticky/first on multi-day. Projects Search aligns with the Projects title left edge. Vault-safe; no schema breaks. Does not overwrite v1.4.16.
+
+### Added
+
+- **Planner density** — Daily (1 day, centered) | Weekly (7 days) | Monthly (Settings horizon 14–31, default 28). Segmented control on Planner chrome; Settings dropdown; `plannerDensityMode` migration (default Weekly).
+- **Readable columns** — Weekly/Monthly use ~200px min-width day columns + horizontal scroll (not cramped wrap). Unplanned rail sticky on the left.
+- **Plan for…** — still offers at least a week of days even in Daily mode.
+
+### Fixed
+
+- **Projects Search inset** — Search projects… / filters row `padding-left: 12px` matches the Projects title text edge.
+
+### Notes
+
+- Capacity % / drag Plan-for unchanged. No Scheduler / projects / budgets / ITSM / frontmatter changes.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.16 — Planner overflow + Projects toolbar
 
 **EN:** Planner day columns wrap onto multiple rows on narrow viewports instead of one clipping horizontal strip. Projects homepage toolbar stacks title above wrapping filters/actions (Manage Entities chips wrap too). CSS/markup only; no vault/schema changes. Does not overwrite v1.4.15.

@@ -1,12 +1,13 @@
 /**
  * @file taskPlanner.ts
- * @purpose Rolling N-day Planner helpers (day range, capacity %, grouping).
+ * @purpose Rolling Planner helpers (density modes, day range, capacity %, grouping).
  * @dependencies Scheduler.addDays, taskToday membership helpers
- * @usedBy PlannerView, Vitest
+ * @usedBy PlannerView, settings, main loadSettings, Vitest
  *
  * // [EXTENSIBILITY]: Planner day assignment reuses moveTaskToDay → `scheduled`
- * // only. Capacity % = sum(estimate_hours) / Settings hours-per-day. No
- * // recurrence projections in v1.
+ * // only. Capacity % = sum(estimate_hours) / Settings hours-per-day. Density
+ * // modes (Daily / Weekly / Monthly) control visible columns; no recurrence
+ * // projections in v1.
  */
 
 import { addDays } from "../engine/Scheduler";
@@ -22,12 +23,26 @@ import {
 	type TaskPlanDayFields,
 } from "./taskToday";
 
-/** Default rolling window length (today + following days). */
-export const DEFAULT_PLANNER_DAY_COUNT = 7;
-/** Minimum columns (today + 2). */
-export const MIN_PLANNER_DAY_COUNT = 3;
-/** Soft cap for Settings / layout. */
-export const MAX_PLANNER_DAY_COUNT = 14;
+/** Planner chrome density: how many day columns are shown. */
+export type PlannerDensityMode = "daily" | "weekly" | "monthly";
+
+/** Default density (matches prior 7-day rolling window). */
+export const DEFAULT_PLANNER_DENSITY_MODE: PlannerDensityMode = "weekly";
+
+/** Default Monthly horizon length (today + following days). */
+export const DEFAULT_PLANNER_DAY_COUNT = 28;
+/** Minimum Monthly horizon (Settings). */
+export const MIN_PLANNER_DAY_COUNT = 14;
+/** Soft cap for Monthly Settings / layout. */
+export const MAX_PLANNER_DAY_COUNT = 31;
+
+/** Fixed Weekly horizon. */
+export const PLANNER_WEEKLY_DAY_COUNT = 7;
+/** Fixed Daily horizon. */
+export const PLANNER_DAILY_DAY_COUNT = 1;
+
+/** Readable day-column min width (px) for Weekly / Monthly horizontal scroll. */
+export const PLANNER_COLUMN_MIN_WIDTH_PX = 200;
 
 /** Minimal fields for Planner grouping + capacity. */
 export interface TaskPlannerFields extends TaskPlanDayFields {
@@ -37,7 +52,7 @@ export interface TaskPlannerFields extends TaskPlanDayFields {
 }
 
 /**
- * Clamp planner day-count to {@link MIN_PLANNER_DAY_COUNT}..{@link MAX_PLANNER_DAY_COUNT}.
+ * Clamp Monthly planner day-count to {@link MIN_PLANNER_DAY_COUNT}..{@link MAX_PLANNER_DAY_COUNT}.
  */
 export function normalisePlannerDayCount(
 	raw: unknown,
@@ -58,15 +73,62 @@ export function normalisePlannerDayCount(
 }
 
 /**
+ * Safe density mode from Settings / data.json (unknown → Weekly).
+ */
+export function normalisePlannerDensityMode(raw: unknown): PlannerDensityMode {
+	if (raw === "daily" || raw === "weekly" || raw === "monthly") {
+		return raw;
+	}
+	return DEFAULT_PLANNER_DENSITY_MODE;
+}
+
+/**
+ * Visible day-column count for a density mode.
+ * Daily = 1, Weekly = 7, Monthly = Settings {@link normalisePlannerDayCount}.
+ */
+export function plannerVisibleDayCount(
+	mode: PlannerDensityMode,
+	monthlyDayCount: unknown,
+): number {
+	switch (normalisePlannerDensityMode(mode)) {
+		case "daily":
+			return PLANNER_DAILY_DAY_COUNT;
+		case "weekly":
+			return PLANNER_WEEKLY_DAY_COUNT;
+		case "monthly":
+			return normalisePlannerDayCount(monthlyDayCount);
+		default:
+			return PLANNER_WEEKLY_DAY_COUNT;
+	}
+}
+
+/**
  * Inclusive rolling ISO day list starting at `startDay` for `dayCount` days.
+ * Accepts 1..{@link MAX_PLANNER_DAY_COUNT} (Daily uses 1; does not force Monthly min).
  */
 export function plannerDayRange(startDay: IsoDate, dayCount: number): IsoDate[] {
-	const count = normalisePlannerDayCount(dayCount);
+	const raw = typeof dayCount === "number" ? dayCount : Number(dayCount);
+	const count = !Number.isFinite(raw)
+		? PLANNER_WEEKLY_DAY_COUNT
+		: Math.min(MAX_PLANNER_DAY_COUNT, Math.max(1, Math.floor(raw)));
 	const days: IsoDate[] = [];
 	for (let i = 0; i < count; i += 1) {
 		days.push(i === 0 ? startDay : addDays(startDay, i));
 	}
 	return days;
+}
+
+/**
+ * Days offered in the Plan-for fallback select (at least a week ahead).
+ */
+export function plannerPlanForDayRange(
+	startDay: IsoDate,
+	visibleDayCount: number,
+): IsoDate[] {
+	const visible = Number.isFinite(visibleDayCount)
+		? Math.max(1, Math.floor(visibleDayCount))
+		: PLANNER_WEEKLY_DAY_COUNT;
+	return plannerDayRange(startDay, Math.max(visible, PLANNER_WEEKLY_DAY_COUNT));
 }
 
 /**

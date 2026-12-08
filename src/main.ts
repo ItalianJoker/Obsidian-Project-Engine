@@ -58,7 +58,10 @@ import { activateGanttView } from "./views/GanttView";
 import { ViewRouter } from "./views/ViewRouter";
 import { openTaskEditorForActiveProject } from "./views/TaskEditor";
 import { normalizeTemplatesFolder } from "./services/noteTemplates";
-import { normalisePlannerDayCount } from "./services/taskPlanner";
+import {
+	normalisePlannerDayCount,
+	normalisePlannerDensityMode,
+} from "./services/taskPlanner";
 import { normaliseLogicalDayStartHour } from "./services/taskToday";
 import {
 	PLANNER_VIEW_TYPE,
@@ -498,9 +501,12 @@ export default class ProjectsEnginePlugin extends Plugin {
 			this.settings.logicalDayStartHour,
 			0,
 		);
+		this.settings.plannerDensityMode = normalisePlannerDensityMode(
+			this.settings.plannerDensityMode,
+		);
 		this.settings.plannerDayCount = normalisePlannerDayCount(
 			this.settings.plannerDayCount,
-			7,
+			28,
 		);
 		this.settings.plannerShowCapacity = this.settings.plannerShowCapacity !== false;
 		const tracking = normaliseTrackingSession({
