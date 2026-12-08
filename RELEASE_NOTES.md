@@ -1,5 +1,21 @@
 # Release notes — Projects Engine
 
+## 1.4.18 — Projects toolbar forced two-row layout
+
+**EN:** Projects homepage toolbar always uses two rows: **Projects** title alone on row 1; Search / governance / customer filters and Today / Planner / Global Dashboard / New project on row 2 (wrap among themselves). Search stays left-aligned with the title. CSS/markup only; no vault/schema changes. Does not overwrite v1.4.17.
+
+### Fixed
+
+- **Projects toolbar wrap** — after the Search left-inset align, filters/actions no longer sit awkwardly beside the title; layout is forced to title-then-controls.
+- **Controls wrap** — search, filter selects, and action buttons are siblings in one wrapping row under the title (mobile-safe; secondary actions stay visible on the dashboard).
+
+### Notes
+
+- No Scheduler / projects / budgets / ITSM / frontmatter changes.
+- Deferred: Focus, History/export, SP import; recurrence projections in Planner.
+
+---
+
 ## 1.4.17 — Planner density modes + Search align
 
 **EN:** Planner Daily / Weekly / Monthly density (segmented control; persisted in Settings). Weekly/Monthly keep readable column min-width with horizontal scroll (calendar-standard); Daily centers Today. Unplanned sticky/first on multi-day. Projects Search aligns with the Projects title left edge. Vault-safe; no schema breaks. Does not overwrite v1.4.16.
